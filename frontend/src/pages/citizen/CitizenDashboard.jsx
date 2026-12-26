@@ -4,7 +4,6 @@ import {
   MapPin,
   Star,
   Clock,
-  Coffee,
   CalendarOff,
   Phone,
   Mail,
@@ -15,21 +14,24 @@ import {
   Filter,
   SearchX,
   Pin,
+  LocateFixed,
+  Navigation,
+  X,
   List,
   Workflow,
 } from 'lucide-react';
 import api, { getErrorMessage } from '../../services/api';
 import { useOfficeLive } from '../../services/socket';
-import { useAuth } from '../../context/AuthContext';
-import { greeting, statusMeta, timeAgo, STATUS_META } from '../../lib/format';
+import { statusMeta, timeAgo, STATUS_META } from '../../lib/format';
 import AppHeader from '../../components/layout/AppHeader';
 import { AuroraBackground, Seal } from '../../components/layout/Brand';
 import { Card, Alert, Skeleton, LiveDot, EmptyState } from '../../components/ui/Feedback';
-import { FlapStatus, Stamp } from '../../components/ui/Classic';
+import { FlapStatus } from '../../components/ui/Classic';
 import { Select } from '../../components/ui/Field';
 import Button from '../../components/ui/Button';
 import { useToast } from '../../components/ui/Toast';
 import OfficeFlowchart from '../../components/citizen/OfficeFlowchart';
+import { useNearMe, distanceKm, formatKm } from '../../lib/useNearMe';
 
 // Leaflet is only downloaded when a citizen actually opens the map view
 const OfficeMap = lazy(() => import('../../components/citizen/OfficeMap'));
@@ -138,9 +140,8 @@ const useClock = (interval = 30000) => {
   return now;
 };
 
-const dateline = () => new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
-/** An office as an index card from a card catalogue. */
+/** An office as a compact index card: name, distance, live availability, place. */
 const OfficeListItem = ({ office, active, favorite, onSelect, onToggleFavorite }) => (
   <li>
     <div
@@ -148,25 +149,28 @@ const OfficeListItem = ({ office, active, favorite, onSelect, onToggleFavorite }
         active ? 'border-forest-600 bg-forest-50 shadow-[inset_3px_0_0_0_#1f482c]' : 'border-ink-900/10 bg-paper-50 hover:border-ink-900/25 hover:bg-white'
       }`}
     >
-      <button onClick={() => onSelect(office._id)} className="flex min-w-0 flex-1 flex-col px-3.5 py-3 text-left">
-        <span className="line-clamp-2 font-serif text-[17px] font-semibold leading-snug text-ink-900">{office.officeName}</span>
-        <span className="mt-1 truncate text-[10.5px] font-bold uppercase tracking-[0.14em] text-ink-500">
-          {[office.location?.mandal, office.location?.district].filter(Boolean).join(' · ')}
+      <button onClick={() => onSelect(office._id)} className="flex min-w-0 flex-1 flex-col px-3 py-2.5 text-left">
+        <span className="flex items-baseline gap-2">
+          <span className="min-w-0 flex-1 truncate font-serif text-[16px] font-semibold leading-snug text-ink-900">{office.officeName}</span>
+          {office._km != null && <span className="shrink-0 font-mono text-[11px] font-semibold text-ink-600 tabular">{formatKm(office._km)}</span>}
         </span>
-        {office.officerCount !== undefined && (
-          <span className="mt-2.5 flex items-center gap-2 border-t border-dashed border-ink-900/10 pt-2">
-            <LiveDot status={office.availableCount ? 'Working' : 'Inactive'} size="h-2 w-2" />
-            <span className={`font-mono text-xs font-semibold tabular ${office.availableCount ? 'text-forest-700' : 'text-ink-500'}`}>
-              {office.availableCount}/{office.officerCount}
-            </span>
-            <span className="text-[11px] text-ink-500">available</span>
-            {office.officeType && <span className="ml-auto truncate text-[10px] font-bold uppercase tracking-[0.12em] text-crop-700">{office.officeType}</span>}
-          </span>
-        )}
+        <span className="mt-0.5 flex items-center gap-2 text-[12px]">
+          {office.officerCount !== undefined && (
+            <>
+              <LiveDot status={office.availableCount ? 'Working' : 'Inactive'} size="h-2 w-2" />
+              <span className={`font-mono font-semibold tabular ${office.availableCount ? 'text-forest-700' : 'text-ink-500'}`}>
+                {office.availableCount}/{office.officerCount}
+              </span>
+              <span className="text-ink-500">in</span>
+              <span className="text-ink-300">·</span>
+            </>
+          )}
+          <span className="min-w-0 truncate text-ink-500">{[office.location?.mandal, office.location?.district].filter(Boolean).join(', ')}</span>
+        </span>
       </button>
       <button
         onClick={() => onToggleFavorite(office._id)}
-        className="flex w-11 shrink-0 items-start justify-center border-l border-dashed border-ink-900/10 pt-3 text-ink-400 transition hover:text-brass-600"
+        className="flex w-10 shrink-0 items-center justify-center border-l border-dashed border-ink-900/10 text-ink-400 transition hover:text-brass-600"
         aria-label={favorite ? 'Unpin office' : 'Pin office'}
         aria-pressed={favorite}
       >
@@ -176,8 +180,73 @@ const OfficeListItem = ({ office, active, favorite, onSelect, onToggleFavorite }
   </li>
 );
 
+/** Adds `_km` to each office and orders nearest first (offices without GPS go last). */
+const sortByDistance = (list, coords) =>
+  list
+    .map((o) => {
+      const g = o.location?.gpsCoordinates;
+      return { ...o, _km: Number.isFinite(g?.lat) && Number.isFinite(g?.lng) ? distanceKm(coords, g) : null };
+    })
+    .sort((a, b) => (a._km ?? Infinity) - (b._km ?? Infinity));
+
+const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches;
+
+/**
+ * The first thing a citizen sees: the nearest office with officers in right
+ * now, or a one-tap prompt to share their location.
+ */
+const QuickAnswer = ({ near, offices, onOpen }) => {
+  if (near.status === 'ready') {
+    const best = offices.find((o) => o._km != null && o.availableCount > 0) || offices.find((o) => o._km != null);
+    return (
+      <div className="flex flex-col gap-1.5 rounded-lg border border-forest-800 bg-forest-800 px-3 py-2.5 text-paper-50 sm:flex-row sm:items-center sm:gap-4 sm:px-4">
+        <span className="inline-flex shrink-0 items-center gap-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-crop-200">
+          <Navigation className="h-3.5 w-3.5" /> Nearest {best?.availableCount ? 'with officers in' : 'office'}
+        </span>
+        {best ? (
+          <button onClick={() => onOpen(best._id)} className="group flex min-w-0 flex-1 items-center gap-3 text-left">
+            <span className="min-w-0 truncate font-serif text-lg font-semibold underline-offset-4 group-hover:underline">{best.officeName}</span>
+            <span className="shrink-0 font-mono text-xs text-paper-100/75 tabular">{formatKm(best._km)}</span>
+            <span className={`shrink-0 font-mono text-xs font-semibold tabular ${best.availableCount ? 'text-crop-200' : 'text-paper-100/60'}`}>
+              {best.availableCount}/{best.officerCount} in
+            </span>
+            <span className="ml-auto hidden shrink-0 text-xs font-semibold text-paper-100/80 sm:inline">Open →</span>
+          </button>
+        ) : (
+          <span className="flex-1 text-sm text-paper-100/80">No office in the register has a map location yet.</span>
+        )}
+        <button
+          onClick={near.clear}
+          className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-md text-paper-100/60 hover:bg-white/10 hover:text-paper-50 sm:flex"
+          aria-label="Stop using my location"
+          title="Stop using my location"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-ink-900/15 bg-paper-50 px-3 py-2.5 sm:flex-row sm:items-center sm:gap-4 sm:px-4">
+      <p className="min-w-0 flex-1 text-sm text-ink-700">
+        {near.status === 'denied'
+          ? 'Location access is blocked in your browser. Allow it to see the nearest offices first, or search below.'
+          : near.status === 'unavailable'
+            ? 'Your location could not be found right now. Try again, or search below.'
+            : 'See the offices closest to you first, with who is in right now.'}
+      </p>
+      {near.status !== 'denied' && (
+        <Button size="sm" icon={LocateFixed} onClick={near.locate} loading={near.status === 'locating'} className="shrink-0">
+          {near.status === 'locating' ? 'Finding you…' : 'Offices near me'}
+        </Button>
+      )}
+    </div>
+  );
+};
+
 const InfoRow = ({ icon: Icon, children }) => (
-  <div className="flex items-start gap-3 border-b border-ink-900/10 py-2.5 text-sm text-ink-700">
+  <div className="flex items-start gap-2.5 border-b border-ink-900/10 py-2 text-sm text-ink-700">
     <Icon className="mt-0.5 h-4 w-4 shrink-0 text-ink-400" />
     <div className="min-w-0">{children}</div>
   </div>
@@ -206,7 +275,7 @@ const BoardRow = ({ officer, wide }) => {
 
   if (wide) {
     return (
-      <li className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,0.9fr)_198px_minmax(0,1.2fr)_5.5rem] items-center gap-4 border-b border-paper-100/10 px-4 py-3 last:border-0">
+      <li className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,0.9fr)_198px_minmax(0,1.2fr)_5.5rem] items-center gap-4 border-b border-paper-100/10 px-4 py-2.5 last:border-0">
         <div className="min-w-0">
           <p className="truncate font-semibold text-paper-50">{officer.name}</p>
           <p className="truncate text-xs text-paper-100/55">{officer.designation}</p>
@@ -220,7 +289,7 @@ const BoardRow = ({ officer, wide }) => {
   }
 
   return (
-    <li className="border-b border-paper-100/10 px-4 py-3.5 last:border-0">
+    <li className="border-b border-paper-100/10 px-3 py-2.5 last:border-0 sm:px-4">
       <div className="flex items-baseline justify-between gap-3">
         <p className="min-w-0 truncate">
           <span className="font-semibold text-paper-50">{officer.name}</span>
@@ -228,7 +297,7 @@ const BoardRow = ({ officer, wide }) => {
         </p>
         <span className="shrink-0 font-mono text-[10.5px] text-paper-100/50">{since}</span>
       </div>
-      <FlapStatus status={officer.currentStatus} className="mt-2.5" />
+      <FlapStatus status={officer.currentStatus} className="mt-1.5" />
       {note && <p className="mt-2 font-serif text-sm italic leading-snug text-brass-200">“{note}”</p>}
     </li>
   );
@@ -238,8 +307,8 @@ const BoardRow = ({ officer, wide }) => {
 const DepartureBoard = ({ departments, names, wide }) => {
   const now = useClock();
   return (
-    <div className="overflow-hidden rounded-xl border-4 border-forest-900 bg-forest-950 text-paper-100 shadow-[0_3px_0_0_#0b1d12]">
-      <div className="flex items-center justify-between gap-3 border-b border-paper-100/10 px-4 py-3">
+    <div className="overflow-hidden rounded-lg border-2 border-forest-900 bg-forest-950 text-paper-100">
+      <div className="flex items-center justify-between gap-3 border-b border-paper-100/10 px-4 py-2">
         <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-brass-300">Duty board</span>
         <span className="font-mono text-xs font-semibold text-crop-200 tabular">{now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>
       </div>
@@ -280,7 +349,6 @@ const DetailSkeleton = () => (
 /* ---------- page ---------- */
 
 const CitizenDashboard = () => {
-  const { user } = useAuth();
   const toast = useToast();
 
   const [query, setQuery] = useState('');
@@ -362,16 +430,31 @@ const CitizenDashboard = () => {
     }
   }, []);
 
-  const selectOffice = (id) => {
+  // Auto-opening (desktop only) stops as soon as the citizen picks an office themselves
+  const userPicked = useRef(false);
+  const selectedRef = useRef(null);
+  const resultsRef = useRef([]);
+  const nearRef = useRef({ status: 'idle', coords: null });
+
+  const openOffice = (id, { auto = false } = {}) => {
+    if (!auto) userPicked.current = true;
     setSelectedId(id);
     setDeptFilter('All');
     setDetail(null);
     loadDetail(id);
   };
+  const selectOffice = (id) => openOffice(id);
+
+  const tryAutoOpen = (list, coords) => {
+    if (userPicked.current || !list.length || !isDesktop()) return;
+    const best = coords ? sortByDistance(list, coords)[0] : list[0];
+    if (best && best._id !== selectedRef.current) openOffice(best._id, { auto: true });
+  };
+
+  const near = useNearMe({ onLocated: (here) => tryAutoOpen(resultsRef.current, here) });
 
   // Search (debounced). Responses for outdated queries are discarded so a slow
   // earlier request can never overwrite (or freeze) the latest results.
-  const autoOpened = useRef(false);
   useEffect(() => {
     let active = true;
     api
@@ -379,23 +462,30 @@ const CitizenDashboard = () => {
       .then(({ data }) => {
         if (!active) return;
         setResults({ key: searchKey, offices: data, error: null });
-        // On wide screens open the first office right away instead of an empty panel
-        if (!autoOpened.current && data.length && window.matchMedia('(min-width: 1024px)').matches) {
-          autoOpened.current = true;
-          selectOffice(data[0]._id);
-        }
+        // On wide screens open the best match right away — never an empty panel.
+        // When the location arrives later, the nearest office replaces it
+        // (unless the citizen has already picked one).
+        tryAutoOpen(data, nearRef.current.coords);
       })
       .catch((err) => active && setResults({ key: searchKey, offices: [], error: getErrorMessage(err) }));
     return () => {
       active = false;
     };
-    // Only re-run when the query changes (selectOffice is recreated every render)
+    // Only re-run when the query changes (tryAutoOpen is recreated every render)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, searchKey]);
 
   const listLoading = results.key !== searchKey;
-  const offices = listLoading ? [] : results.offices;
+  const rawOffices = useMemo(() => (listLoading ? [] : results.offices), [listLoading, results.offices]);
   const listError = listLoading ? null : results.error;
+  // Nearest first once we know where the citizen is
+  const offices = useMemo(() => (near.coords ? sortByDistance(rawOffices, near.coords) : rawOffices), [rawOffices, near.coords]);
+
+  useEffect(() => {
+    resultsRef.current = rawOffices;
+    selectedRef.current = selectedId;
+    nearRef.current = { status: near.status, coords: near.coords };
+  });
 
   // Live status updates for the office being viewed
   const connected = useOfficeLive(selectedId, (payload) => {
@@ -454,6 +544,7 @@ const CitizenDashboard = () => {
   const visibleDepartments = deptFilter === 'All' ? departmentNames : departmentNames.filter((d) => d === deptFilter);
 
   const office = detail?.officeData;
+  const selectedKm = offices.find((o) => o._id === selectedId)?._km ?? null;
   const openNow = office ? isOpenNow(office.timings) : null;
 
   // Pinned offices get live counts from the list response when available
@@ -462,40 +553,30 @@ const CitizenDashboard = () => {
   return (
     <div className="min-h-screen">
       <AuroraBackground />
-      <AppHeader />
+      <AppHeader wide />
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        {/* Register title page */}
-        <header className={`mb-8 ${selectedId ? 'hidden lg:block' : ''}`}>
-          <div className="flex flex-wrap items-end justify-between gap-3 border-b-[3px] border-double border-ink-900/25 pb-5">
-            <div className="min-w-0">
-              <p className="eyebrow">Citizen&apos;s register</p>
-              <h1 className="serif-title mt-2 text-4xl sm:text-5xl">
-                {greeting()}, <em className="font-normal italic text-forest-700">{user?.name?.split(' ')[0] || 'Citizen'}.</em>
-              </h1>
-              <p className="mt-2 max-w-xl text-ink-600">Look up any government office and see, as it happens, which officers are at their desks.</p>
-            </div>
-            <p className="font-serif text-sm italic text-ink-500">{dateline()}</p>
-          </div>
-        </header>
+      <main className="mx-auto max-w-[1600px] px-3 py-3 sm:px-4 lg:px-6 lg:py-4">
+        {/* Straight to the answer: nearest office with officers in, or a one-tap location prompt */}
+        <div className={`mb-3 ${selectedId ? 'hidden lg:block' : ''}`}>
+          <QuickAnswer near={near} offices={offices} onOpen={selectOffice} />
+        </div>
 
-        <div className={`grid gap-6 ${view === 'map' ? 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]' : 'lg:grid-cols-[380px_1fr]'}`}>
+        <div className={`grid gap-3 lg:gap-4 ${view === 'map' ? 'lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]' : 'lg:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)]'}`}>
           {/* ---------- Left: the directory ---------- */}
-          <section className={`min-w-0 space-y-4 ${selectedId ? 'hidden lg:block' : ''}`} aria-label="Find an office">
-            <div className="overflow-hidden rounded-xl border border-ink-900/10 bg-paper-50 shadow-card">
-              <div className="bg-paper-200/60 px-3 pt-3">
-                <p className="mb-2 px-1 font-mono text-[10.5px] font-semibold uppercase tracking-[0.2em] text-ink-500">Directory</p>
+          <section className={`min-w-0 space-y-3 lg:sticky lg:top-[88px] lg:self-start ${selectedId ? 'hidden lg:block' : ''}`} aria-label="Find an office">
+            <div className="overflow-hidden rounded-lg border border-ink-900/10 bg-paper-50 shadow-card">
+              <div className="bg-paper-200/60 px-2 pt-1.5">
                 <ViewSwitcher view={view} onChange={setView} />
               </div>
-              <div className="space-y-3 p-4">
+              <div className="space-y-2 p-3">
                 <div className="relative">
-                  <Search className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400" />
+                  <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400" />
                   <input
                     type="search"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Office, village, mandal or PIN"
-                    className="field pl-11"
+                    className="field h-11 py-2 pl-10"
                     aria-label="Search offices"
                     maxLength={100}
                   />
@@ -522,46 +603,42 @@ const CitizenDashboard = () => {
             </div>
 
             {view === 'list' && !isSearching && pinnedWithCounts.length > 0 && (
-              <Card className="p-4">
-                <h2 className="mb-3 flex items-center gap-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.2em] text-brass-700">
-                  <Pin className="h-3.5 w-3.5" /> Pinned offices
+              <div className="rounded-lg border border-ink-900/10 bg-paper-50 p-2.5 shadow-card">
+                <h2 className="mb-2 flex items-center gap-2 px-1 font-mono text-[10.5px] font-semibold uppercase tracking-[0.18em] text-brass-700">
+                  <Pin className="h-3.5 w-3.5" /> Pinned
                 </h2>
-                <ul className="space-y-2">
+                <ul className="space-y-1.5">
                   {pinnedWithCounts.map((o) => (
                     <OfficeListItem key={o._id} office={o} active={o._id === selectedId} favorite onSelect={selectOffice} onToggleFavorite={toggleFavorite} />
                   ))}
                 </ul>
-              </Card>
+              </div>
             )}
 
-            <Card className="p-4">
-              <div className="mb-3 flex items-baseline justify-between gap-3 border-b border-ink-900/10 pb-2.5">
-                <h2 className="font-serif text-lg font-semibold text-ink-900">
-                  {view === 'flow' ? 'Offices by location' : view === 'map' ? 'Offices on the map' : isSearching ? 'Search results' : 'All offices'}
+            <div className="rounded-lg border border-ink-900/10 bg-paper-50 p-2.5 shadow-card">
+              <div className="mb-2 flex items-baseline justify-between gap-3 px-1">
+                <h2 className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink-600">
+                  {view === 'flow' ? 'By location' : view === 'map' ? 'On the map' : near.coords ? 'Nearest first' : isSearching ? 'Results' : 'All offices'}
                 </h2>
-                {!listLoading && (
-                  <span className="shrink-0 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-500 tabular">
-                    {String(offices.length).padStart(2, '0')} {offices.length === 1 ? 'entry' : 'entries'}
-                  </span>
-                )}
+                {!listLoading && <span className="shrink-0 font-mono text-[11px] text-ink-500 tabular">{offices.length} found</span>}
               </div>
               <Alert type="error">{listError}</Alert>
               {listLoading ? (
-                <div className="space-y-2">
-                  {[0, 1, 2, 3].map((i) => (
-                    <Skeleton key={i} className="h-24 rounded-md" />
+                <div className="space-y-1.5">
+                  {[0, 1, 2, 3, 4].map((i) => (
+                    <Skeleton key={i} className="h-[58px] rounded-md" />
                   ))}
                 </div>
               ) : offices.length === 0 ? (
-                <EmptyState icon={SearchX} title="No entries found" description="Try another office name, village, mandal or PIN code." className="py-8" />
+                <EmptyState icon={SearchX} title="No offices found" description="Try another office name, village, mandal or PIN code." className="py-6" />
               ) : view === 'flow' ? (
                 <OfficeFlowchart key={searchKey} offices={offices} selectedId={selectedId} onSelect={selectOffice} />
               ) : view === 'map' ? (
                 <Suspense fallback={<MapFallback />}>
-                  <OfficeMap offices={offices} selectedId={selectedId} onSelect={selectOffice} />
+                  <OfficeMap offices={offices} selectedId={selectedId} onSelect={selectOffice} myLocation={near.coords} />
                 </Suspense>
               ) : (
-                <ul className="space-y-2 lg:max-h-[calc(100vh-420px)] lg:min-h-[240px] lg:overflow-y-auto lg:pr-1">
+                <ul className="space-y-1.5 lg:max-h-[calc(100vh-330px)] lg:min-h-[200px] lg:overflow-y-auto lg:pr-1">
                   {offices.map((o) => (
                     <OfficeListItem
                       key={o._id}
@@ -574,21 +651,21 @@ const CitizenDashboard = () => {
                   ))}
                 </ul>
               )}
-            </Card>
+            </div>
           </section>
 
           {/* ---------- Right: the register entry ---------- */}
           <section className={`min-w-0 ${selectedId ? '' : 'hidden lg:block'}`} aria-label="Office details">
             {!selectedId ? (
-              <Card className="ruled flex min-h-[480px] items-center justify-center">
+              <Card className="ruled flex min-h-[360px] items-center justify-center">
                 <div className="flex flex-col items-center px-6 text-center">
                   <Seal size={88} className="opacity-90" />
                   <h3 className="serif-title mt-5 text-2xl">Choose an office</h3>
-                  <p className="mt-2 max-w-sm text-sm text-ink-600">Pick an entry from the directory to open its register: timings, contacts and the live duty board.</p>
+                  <p className="mt-2 max-w-sm text-sm text-ink-600">Pick an office from the list to see who is in, its timings and contacts.</p>
                 </div>
               </Card>
             ) : (
-              <div className="space-y-5">
+              <div className="space-y-3">
                 <button
                   onClick={() => setSelectedId(null)}
                   className="inline-flex h-10 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-ink-600 transition hover:bg-ink-900/5 hover:text-ink-900 lg:hidden"
@@ -602,26 +679,28 @@ const CitizenDashboard = () => {
                   !detailError && <DetailSkeleton />
                 ) : (
                   <>
-                    {/* Title plate */}
-                    <article className="glass overflow-hidden rounded-xl">
-                      <div className="flex items-center justify-between gap-3 border-b border-ink-900/10 bg-paper-200/60 px-5 py-2">
-                        <span className="truncate font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-600">
-                          Register entry{office.location?.district ? ` · ${office.location.district}` : ''}
-                        </span>
-                        <LiveLamp connected={connected} />
-                      </div>
-
-                      <div className="p-5 sm:p-6">
-                        <div className="flex items-start justify-between gap-4">
+                    {/* Office header: name, open/closed, live feed, distance, counts — all in one compact card */}
+                    <article className="glass overflow-hidden rounded-lg">
+                      <div className="p-3 sm:p-4">
+                        <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] font-bold uppercase tracking-[0.16em]">
+                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10.5px] font-bold uppercase tracking-[0.14em]">
+                              {openNow !== null && (
+                                <span className={`rounded border px-1.5 py-0.5 ${openNow ? 'border-forest-300 bg-forest-50 text-forest-800' : 'border-vermilion-300 bg-vermilion-50 text-vermilion-700'}`}>
+                                  {openNow ? 'Open now' : 'Closed'}
+                                </span>
+                              )}
                               {office.officeType && <span className="text-crop-700">{office.officeType}</span>}
-                              {office.location?.mandal && <span className="text-ink-500">{office.location.mandal}</span>}
+                              {[office.location?.mandal, office.location?.district].filter(Boolean).length > 0 && (
+                                <span className="text-ink-500">{[office.location?.mandal, office.location?.district].filter(Boolean).join(' · ')}</span>
+                              )}
+                              {selectedKm != null && <span className="font-mono normal-case tracking-normal text-ink-600">{formatKm(selectedKm)} away</span>}
                             </div>
-                            <h2 className="serif-title mt-2 text-3xl leading-tight sm:text-4xl">{office.officeName}</h2>
-                            {office.departmentMinistry && <p className="mt-1 font-serif italic text-ink-600">{office.departmentMinistry}</p>}
+                            <h2 className="serif-title mt-1 text-2xl leading-tight sm:text-[28px]">{office.officeName}</h2>
+                            {office.departmentMinistry && <p className="text-sm italic text-ink-600">{office.departmentMinistry}</p>}
                           </div>
-                          <div className="flex shrink-0 flex-col items-end gap-3">
+                          <div className="flex shrink-0 items-center gap-2">
+                            <LiveLamp connected={connected} />
                             <Button
                               variant="secondary"
                               size="icon"
@@ -630,24 +709,15 @@ const CitizenDashboard = () => {
                             >
                               <Star className={`h-[18px] w-[18px] ${favoriteIds.includes(office._id) ? 'fill-brass-300 text-brass-600' : ''}`} />
                             </Button>
-                            {openNow !== null && (
-                              <Stamp key={office._id} tone={openNow ? 'forest' : 'vermilion'}>
-                                {openNow ? 'Open' : 'Closed'}
-                              </Stamp>
-                            )}
                           </div>
                         </div>
 
-                        {office.officeDescription && <p className="mt-4 text-sm leading-relaxed text-ink-600">{office.officeDescription}</p>}
-
-                        <div className="mt-4 grid gap-x-6 sm:grid-cols-2">
-                          <InfoRow icon={MapPin}>
-                            {office.contact?.officeAddress}
-                            {office.contact?.postalCode && ` – ${office.contact.postalCode}`}
+                        <div className="mt-3 grid gap-x-5 sm:grid-cols-2 xl:grid-cols-3">
+                          <InfoRow icon={Clock}>
+                            {office.timings?.workingHours}
+                            {office.timings?.lunchBreakTiming && <span className="text-ink-500"> · lunch {office.timings.lunchBreakTiming}</span>}
                           </InfoRow>
-                          <InfoRow icon={Clock}>{office.timings?.workingHours}</InfoRow>
-                          {office.timings?.lunchBreakTiming && <InfoRow icon={Coffee}>Lunch {office.timings.lunchBreakTiming}</InfoRow>}
-                          {office.timings?.weeklyHolidays?.length > 0 && <InfoRow icon={CalendarOff}>Closed on {office.timings.weeklyHolidays.join(', ')}</InfoRow>}
+                          {office.timings?.weeklyHolidays?.length > 0 && <InfoRow icon={CalendarOff}>Closed {office.timings.weeklyHolidays.join(', ')}</InfoRow>}
                           {office.contact?.phoneNumbers?.length > 0 && (
                             <InfoRow icon={Phone}>
                               {office.contact.phoneNumbers.map((p, i) => (
@@ -660,6 +730,10 @@ const CitizenDashboard = () => {
                               ))}
                             </InfoRow>
                           )}
+                          <InfoRow icon={MapPin}>
+                            {office.contact?.officeAddress}
+                            {office.contact?.postalCode && ` – ${office.contact.postalCode}`}
+                          </InfoRow>
                           {office.contact?.officialEmail && (
                             <InfoRow icon={Mail}>
                               <a href={`mailto:${office.contact.officialEmail}`} className="break-all text-forest-700 underline-offset-2 hover:underline">
@@ -667,47 +741,46 @@ const CitizenDashboard = () => {
                               </a>
                             </InfoRow>
                           )}
-                        </div>
-
-                        {(office.contact?.websiteUrl || office.location?.googleMapsLocation || office.location?.gpsCoordinates?.lat != null) && (
-                          <div className="mt-5 flex flex-wrap gap-2">
-                            {office.contact?.websiteUrl && (
-                              <Button size="sm" variant="secondary" icon={Globe} href={office.contact.websiteUrl}>
-                                Website
-                              </Button>
-                            )}
-                            {(office.location?.googleMapsLocation || office.location?.gpsCoordinates?.lat != null) && (
-                              <Button
-                                size="sm"
-                                variant="secondary"
-                                icon={MapIcon}
-                                href={
-                                  office.location.googleMapsLocation ||
-                                  `https://www.google.com/maps/search/?api=1&query=${office.location.gpsCoordinates.lat},${office.location.gpsCoordinates.lng}`
-                                }
-                              >
-                                Directions
-                              </Button>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </article>
-
-                    {/* Ledger tallies */}
-                    <div className="overflow-hidden rounded-xl border border-ink-900/10 bg-paper-50 shadow-card">
-                      <div className="-mb-px -mr-px grid grid-cols-2 sm:grid-cols-4">
-                        {Object.entries(STATUS_META).map(([status, meta]) => (
-                          <div key={status} className="px-4 py-3.5 shadow-[inset_-1px_-1px_0_rgba(29,29,25,0.1)]">
-                            <div className="flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.14em] text-ink-500">
-                              <LiveDot status={status} size="h-2 w-2" />
-                              {meta.label}
+                          {(office.contact?.websiteUrl || office.location?.googleMapsLocation || office.location?.gpsCoordinates?.lat != null) && (
+                            <div className="flex flex-wrap items-center gap-2 border-b border-ink-900/10 py-2">
+                              {(office.location?.googleMapsLocation || office.location?.gpsCoordinates?.lat != null) && (
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  icon={MapIcon}
+                                  href={
+                                    office.location.googleMapsLocation ||
+                                    `https://www.google.com/maps/dir/?api=1&destination=${office.location.gpsCoordinates.lat},${office.location.gpsCoordinates.lng}`
+                                  }
+                                >
+                                  Directions
+                                </Button>
+                              )}
+                              {office.contact?.websiteUrl && (
+                                <Button size="sm" variant="ghost" icon={Globe} href={office.contact.websiteUrl}>
+                                  Website
+                                </Button>
+                              )}
                             </div>
-                            <p className={`mt-1 font-serif text-4xl font-semibold tabular ${statusCounts[status] ? meta.text : 'text-ink-300'}`}>{statusCounts[status]}</p>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Status counts, built into the header */}
+                      <div className="grid grid-cols-4 border-t border-ink-900/10 bg-paper-200/40">
+                        {Object.entries(STATUS_META).map(([status, meta]) => (
+                          <div key={status} className="border-r border-ink-900/10 px-2 py-2 last:border-r-0 sm:px-4">
+                            <p className={`font-serif text-2xl font-semibold leading-none tabular ${statusCounts[status] ? meta.text : 'text-ink-300'}`}>{statusCounts[status]}</p>
+                            <p className="mt-1 flex items-center gap-1.5 text-[9.5px] font-bold uppercase leading-tight tracking-[0.02em] text-ink-500 sm:text-[10px] sm:tracking-[0.1em]">
+                              <span className="hidden sm:inline-flex">
+                                <LiveDot status={status} size="h-1.5 w-1.5" />
+                              </span>
+                              {meta.label}
+                            </p>
                           </div>
                         ))}
                       </div>
-                    </div>
+                    </article>
 
                     {/* Departure board */}
                     {departmentNames.length === 0 ? (
@@ -716,14 +789,14 @@ const CitizenDashboard = () => {
                       </Card>
                     ) : (
                       <>
-                        <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0" role="tablist" aria-label="Departments">
+                        <div className="scrollbar-none -mx-3 flex gap-1.5 overflow-x-auto px-3 sm:mx-0 sm:flex-wrap sm:px-0" role="tablist" aria-label="Departments">
                           {['All', ...departmentNames].map((d) => (
                             <button
                               key={d}
                               role="tab"
                               aria-selected={deptFilter === d}
                               onClick={() => setDeptFilter(d)}
-                              className={`inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-md border px-3.5 text-[11px] font-bold uppercase tracking-[0.12em] transition ${
+                              className={`inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-md border px-3 text-[11px] font-bold uppercase tracking-[0.12em] transition ${
                                 deptFilter === d
                                   ? 'border-forest-800 bg-forest-800 text-paper-50'
                                   : 'border-ink-900/15 bg-paper-50 text-ink-600 hover:border-ink-900/30 hover:text-ink-900'

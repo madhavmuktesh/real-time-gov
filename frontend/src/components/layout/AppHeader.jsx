@@ -13,7 +13,7 @@ const dateline = () => new Date().toLocaleDateString('en-IN', { weekday: 'long',
  * Gazette-style masthead shared by the citizen and officer apps.
  * `links` render as small-caps tabs on desktop and a bottom tab bar on mobile.
  */
-const AppHeader = ({ links = [], right }) => {
+const AppHeader = ({ links = [], right, wide = false }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -45,7 +45,7 @@ const AppHeader = ({ links = [], right }) => {
     <>
       <header className="sticky top-0 z-40 border-b-[3px] border-double border-ink-900/25 bg-paper-50/95 backdrop-blur">
         <TricolourBar />
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
+        <div className={`mx-auto flex h-16 items-center gap-4 ${wide ? 'max-w-[1600px] px-3 sm:px-4 lg:px-6' : 'max-w-7xl px-4 sm:px-6'}`}>
           <Logo to={links[0]?.to || '/'} />
 
           {links.length > 0 && (

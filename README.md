@@ -5,6 +5,7 @@ GovConnect shows citizens **which government officers are available right now**,
 ## Features
 
 **Citizens**
+- **Nearest first:** one tap on "Offices near me" (remembered for next time) sorts offices by distance and answers straight away: the nearest office with officers in right now
 - Search offices by name, department, district, mandal, village or PIN code
 - Three ways to browse: **List**, **Flowchart** (State → District → Mandal → Village → Office, with live counts at every level) and **Map** (pins coloured by availability, "Near me")
 - Live roster grouped by department: Available / Field Duty / On Break / Off Duty, with public status notes

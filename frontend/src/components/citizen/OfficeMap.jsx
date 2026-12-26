@@ -92,9 +92,11 @@ const LocateButton = ({ onLocated }) => {
  * beside the map. Mobile: a preview card appears first so exploring the map
  * doesn't keep navigating away.
  */
-const OfficeMap = ({ offices, selectedId, onSelect }) => {
+const OfficeMap = ({ offices, selectedId, onSelect, myLocation }) => {
   const [preview, setPreview] = useState(null);
-  const [me, setMe] = useState(null);
+  const [located, setMe] = useState(null);
+  // Use the dashboard's known location until the citizen asks the map to re-locate
+  const me = located || (myLocation ? [myLocation.lat, myLocation.lng] : null);
 
   const mapped = useMemo(() => offices.filter(hasGps), [offices]);
   const points = useMemo(() => mapped.map((o) => [o.location.gpsCoordinates.lat, o.location.gpsCoordinates.lng]), [mapped]);

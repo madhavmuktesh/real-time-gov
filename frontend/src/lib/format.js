@@ -1,8 +1,8 @@
 export const STATUS_META = {
-  Working: { label: 'Available', dot: 'bg-emerald-500', text: 'text-emerald-700', chip: 'bg-emerald-50 border-emerald-200 text-emerald-700', live: true },
-  'Field Duty': { label: 'Field Duty', dot: 'bg-amber-500', text: 'text-amber-700', chip: 'bg-amber-50 border-amber-200 text-amber-800', live: true },
-  'On Break': { label: 'On Break', dot: 'bg-sky-500', text: 'text-sky-700', chip: 'bg-sky-50 border-sky-200 text-sky-700', live: true },
-  Inactive: { label: 'Off Duty', dot: 'bg-slate-400', text: 'text-slate-500', chip: 'bg-slate-100 border-slate-200 text-slate-600', live: false },
+  Working: { label: 'Available', board: 'AVAILABLE', dot: 'bg-crop-500', text: 'text-forest-700', chip: 'bg-forest-50 border-forest-200 text-forest-800', live: true },
+  'Field Duty': { label: 'Field Duty', board: 'FIELD DUTY', dot: 'bg-brass-400', text: 'text-brass-700', chip: 'bg-brass-50 border-brass-200 text-brass-800', live: true },
+  'On Break': { label: 'On Break', board: 'ON BREAK', dot: 'bg-steel-400', text: 'text-steel-700', chip: 'bg-steel-50 border-steel-200 text-steel-700', live: true },
+  Inactive: { label: 'Off Duty', board: 'OFF DUTY', dot: 'bg-ink-400', text: 'text-ink-500', chip: 'bg-ink-100 border-ink-200 text-ink-600', live: false },
 };
 
 export const statusMeta = (status) => STATUS_META[status] || STATUS_META.Inactive;

@@ -10,13 +10,20 @@
     -webkit-tap-highlight-color: transparent;
   }
   body {
-    @apply min-h-screen bg-slate-50 font-sans text-slate-700 antialiased;
+    @apply min-h-screen bg-paper-100 font-sans text-ink-800 antialiased;
+    /* Faint paper grain — gives every page a printed, archival feel */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  h1,
+  h2,
+  h3 {
+    font-variation-settings: 'opsz' 72, 'SOFT' 30;
   }
   ::selection {
-    @apply bg-brand-100 text-brand-900;
+    @apply bg-crop-200 text-forest-900;
   }
   :focus-visible {
-    @apply outline-none ring-2 ring-brand-500/60 ring-offset-2 ring-offset-white;
+    @apply outline-none ring-2 ring-forest-600/60 ring-offset-2 ring-offset-paper-100;
   }
   ::-webkit-scrollbar {
     width: 10px;
@@ -26,34 +33,44 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    @apply rounded-full border-2 border-solid border-slate-50 bg-slate-300;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    @apply bg-slate-400;
+    @apply rounded-full border-2 border-solid border-paper-100 bg-ink-300;
   }
 }
 
 @layer components {
-  /* Card surface used by panels, lists and modals */
+  /* Paper card: crisp hairline border, no blur, no glow */
   .glass {
-    @apply border border-slate-200/80 bg-white shadow-card;
+    @apply border border-ink-900/10 bg-paper-50 shadow-card;
   }
   .glass-hover {
-    @apply transition-all duration-300 hover:border-slate-300 hover:shadow-card-hover;
+    @apply transition-all duration-200 hover:border-ink-900/20 hover:shadow-card-hover;
   }
   .text-gradient {
-    @apply bg-text-gradient bg-clip-text text-transparent;
+    @apply text-forest-700;
   }
   .grid-bg {
-    background-image: radial-gradient(rgba(100, 116, 139, 0.16) 1px, transparent 1px);
-    background-size: 22px 22px;
-    mask-image: radial-gradient(ellipse at top, black 20%, transparent 70%);
+    background-image: linear-gradient(rgba(29, 29, 25, 0.05) 1px, transparent 1px);
+    background-size: 100% 32px;
+  }
+  /* Ledger ruling: horizontal rules like a register book */
+  .ruled {
+    background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 39px, rgba(31, 72, 44, 0.12) 39px, rgba(31, 72, 44, 0.12) 40px);
   }
   .field {
-    @apply w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-[15px] text-slate-900 placeholder-slate-400 shadow-sm outline-none transition hover:border-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60;
+    @apply w-full rounded-lg border border-ink-900/20 bg-paper-50 px-4 py-3 text-[15px] text-ink-900 placeholder-ink-400 outline-none transition hover:border-ink-900/35 focus:border-forest-600 focus:bg-white focus:ring-4 focus:ring-forest-600/10 disabled:cursor-not-allowed disabled:opacity-60;
   }
   .label {
-    @apply mb-1.5 block text-[13px] font-semibold text-slate-700;
+    @apply mb-1.5 block text-[11px] font-bold uppercase tracking-[0.12em] text-ink-600;
+  }
+  /* Gazette-style section heading: small caps eyebrow over a double rule */
+  .eyebrow {
+    @apply text-[11px] font-bold uppercase tracking-[0.22em] text-crop-700;
+  }
+  .double-rule {
+    @apply border-y-[3px] border-double border-ink-900/70;
+  }
+  .serif-title {
+    @apply font-serif font-semibold tracking-tight text-ink-900;
   }
 }
 
@@ -65,6 +82,7 @@
 }
 .leaflet-container {
   font-family: inherit;
+  background: #f1ead7 !important;
 }
 /* Seamless tiles on fractional display scaling (e.g. Windows at 125%): overlap
    each tile by 1px and blend normally. Leaflet's default plus-lighter blend
@@ -73,9 +91,10 @@
   width: 257px !important;
   height: 257px !important;
   mix-blend-mode: normal !important;
+  filter: sepia(0.25) saturate(0.85);
 }
 .leaflet-control-zoom a {
-  @apply !text-slate-700;
+  @apply !text-ink-700;
 }
 
 @layer utilities {
@@ -84,6 +103,9 @@
   }
   .scrollbar-none::-webkit-scrollbar {
     display: none;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
   }
 }
 

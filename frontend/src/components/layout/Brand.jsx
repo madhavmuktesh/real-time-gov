@@ -1,35 +1,65 @@
+import { useId } from 'react';
 import { Link } from 'react-router-dom';
-import { Landmark } from 'lucide-react';
 
-export const Logo = ({ to = '/', compact = false, className = '' }) => (
-  <Link to={to} className={`group inline-flex items-center gap-2.5 ${className}`} aria-label="GovConnect home">
-    <span className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-brand-gradient shadow-glow transition-transform duration-300 group-hover:rotate-[-6deg] group-hover:scale-105">
-      <Landmark className="h-[18px] w-[18px] text-white" strokeWidth={2.4} />
-      <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" />
-    </span>
+/** The official seal: a dotted brass ring, circular lettering and the civic building. */
+export const Seal = ({ size = 40, className = '', ring = 'GOVCONNECT · PUBLIC SERVICE REGISTER · ' }) => {
+  const id = useId().replace(/:/g, '');
+  return (
+    <svg viewBox="0 0 100 100" width={size} height={size} className={className} aria-hidden>
+      <defs>
+        <path id={`ring-${id}`} d="M50,50 m-36,0 a36,36 0 1,1 72,0 a36,36 0 1,1 -72,0" />
+      </defs>
+      <circle cx="50" cy="50" r="49" fill="#1f482c" />
+      <circle cx="50" cy="50" r="45" fill="none" stroke="#d9b55e" strokeWidth="1" />
+      {size >= 56 && (
+        <text fill="#f1ead7" fontSize="8.2" fontFamily="'Public Sans', sans-serif" fontWeight="700" letterSpacing="1.6">
+          <textPath href={`#ring-${id}`}>{ring.repeat(2)}</textPath>
+        </text>
+      )}
+      <circle cx="50" cy="50" r={size >= 56 ? 27 : 36} fill="#f8f4e9" stroke="#d9b55e" strokeWidth="1" />
+      <g transform={`translate(50 50) scale(${size >= 56 ? 0.82 : 1.05}) translate(-50 -50)`} fill="#1f482c">
+        <path d="M50 30 33 38.5v3.5h34v-3.5L50 30Z" />
+        <rect x="36" y="45" width="4.5" height="14" />
+        <rect x="44" y="45" width="4.5" height="14" />
+        <rect x="51.5" y="45" width="4.5" height="14" />
+        <rect x="59.5" y="45" width="4.5" height="14" />
+        <rect x="33" y="61" width="34" height="4.5" />
+      </g>
+    </svg>
+  );
+};
+
+export const Logo = ({ to = '/', compact = false, className = '', inverted = false }) => (
+  <Link to={to} className={`group inline-flex items-center gap-3 ${className}`} aria-label="GovConnect home">
+    <Seal size={38} className="shrink-0 transition-transform duration-500 group-hover:rotate-[-12deg]" />
     {!compact && (
       <span className="leading-none">
-        <span className="block text-lg font-extrabold tracking-tight text-slate-900">
-          Gov<span className="text-gradient">Connect</span>
+        <span className={`block font-serif text-[21px] font-semibold tracking-tight ${inverted ? 'text-paper-50' : 'text-ink-900'}`}>GovConnect</span>
+        <span className={`mt-1 block text-[9.5px] font-bold uppercase tracking-[0.24em] ${inverted ? 'text-brass-300' : 'text-crop-700'}`}>
+          Public Service Register
         </span>
-        <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">Public Service Portal</span>
       </span>
     )}
   </Link>
 );
 
 /** Thin national-colour strip shown at the very top of every page. */
-export const TricolourBar = ({ className = '' }) => <div className={`h-1 w-full bg-tricolour ${className}`} aria-hidden />;
+export const TricolourBar = ({ className = '' }) => <div className={`h-[3px] w-full bg-tricolour ${className}`} aria-hidden />;
 
-/** Soft, light backdrop: gentle colour washes + a faint dot grid. */
-export const AuroraBackground = ({ intensity = 'normal' }) => (
-  <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden>
-    <div className="absolute inset-0 bg-slate-50" />
-    <div className={`absolute -left-[10%] -top-[25%] h-[55vw] w-[55vw] animate-aurora rounded-full bg-brand-200/50 blur-[120px] ${intensity === 'subtle' ? 'opacity-50' : ''}`} />
-    <div
-      className={`absolute -right-[15%] top-[5%] h-[45vw] w-[45vw] animate-aurora rounded-full bg-accent-100/70 blur-[120px] [animation-delay:-8s] ${intensity === 'subtle' ? 'opacity-50' : ''}`}
-    />
-    <div className="absolute bottom-[-35%] left-[25%] h-[40vw] w-[40vw] rounded-full bg-amber-100/40 blur-[120px]" />
-    <div className="grid-bg absolute inset-0" />
+/** Quiet paper backdrop with a soft vignette — no colour blobs. */
+export const AuroraBackground = () => (
+  <div className="pointer-events-none fixed inset-0 -z-10" aria-hidden>
+    <div className="absolute inset-0 bg-paper-100" />
+    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,.55),transparent_60%)]" />
+    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,rgba(31,72,44,.06),transparent_55%)]" />
+  </div>
+);
+
+/** Gazette-style heading: eyebrow, serif title, optional subtitle. */
+export const SectionTitle = ({ eyebrow, title, subtitle, align = 'left', className = '' }) => (
+  <div className={`${align === 'center' ? 'text-center' : ''} ${className}`}>
+    {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+    <h2 className="serif-title mt-2 text-3xl sm:text-4xl">{title}</h2>
+    {subtitle && <p className={`mt-3 text-ink-600 ${align === 'center' ? 'mx-auto max-w-2xl' : 'max-w-2xl'}`}>{subtitle}</p>}
   </div>
 );

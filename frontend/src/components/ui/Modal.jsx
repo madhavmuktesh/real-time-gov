@@ -45,7 +45,7 @@ export const Modal = ({ open, onClose, title, description, children, footer, siz
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-5">
           <div className="min-w-0">
-            <h2 id="modal-title" className="text-lg font-bold text-slate-900">
+            <h2 id="modal-title" className="font-serif text-xl font-semibold text-ink-900">
               {title}
             </h2>
             {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}

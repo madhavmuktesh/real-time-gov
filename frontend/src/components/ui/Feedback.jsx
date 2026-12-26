@@ -68,7 +68,7 @@ export const LiveDot = ({ status, size = 'h-2.5 w-2.5' }) => {
 export const StatusBadge = ({ status, className = '' }) => {
   const meta = statusMeta(status);
   return (
-    <span className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold ${meta.chip} ${className}`}>
+    <span className={`inline-flex items-center gap-2 whitespace-nowrap rounded-md border px-2 py-1 text-[11px] font-bold uppercase tracking-[0.08em] ${meta.chip} ${className}`}>
       <LiveDot status={status} size="h-2 w-2" />
       {meta.label}
     </span>
@@ -88,24 +88,25 @@ export const Badge = ({ tone = 'slate', className = '', children }) => {
 };
 
 /* ---------- Avatar ---------- */
-const AVATAR_GRADIENTS = [
-  'from-brand-600 to-brand-400',
-  'from-accent-600 to-emerald-400',
-  'from-sky-600 to-brand-400',
-  'from-violet-600 to-fuchsia-400',
-  'from-amber-500 to-orange-400',
-  'from-cyan-600 to-accent-400',
+// Monogram tiles in classic solid inks (no gradients)
+const AVATAR_TONES = [
+  'bg-forest-700 text-paper-50',
+  'bg-crop-600 text-paper-50',
+  'bg-brass-500 text-forest-950',
+  'bg-forest-200 text-forest-900',
+  'bg-steel-600 text-paper-50',
+  'bg-paper-300 text-forest-900',
 ];
 
 export const Avatar = ({ name = '', size = 'h-11 w-11 text-sm', status, className = '' }) => {
   const hash = [...name].reduce((acc, c) => acc + c.charCodeAt(0), 0);
   return (
     <div className={`relative shrink-0 ${className}`}>
-      <div className={`flex items-center justify-center rounded-xl bg-gradient-to-br font-bold text-white shadow-sm ${AVATAR_GRADIENTS[hash % AVATAR_GRADIENTS.length]} ${size}`}>
+      <div className={`flex items-center justify-center rounded-lg font-serif font-semibold ring-1 ring-inset ring-black/5 ${AVATAR_TONES[hash % AVATAR_TONES.length]} ${size}`}>
         {initials(name)}
       </div>
       {status && (
-        <span className="absolute -bottom-1 -right-1 flex rounded-full border-[3px] border-white bg-white">
+        <span className="absolute -bottom-1 -right-1 flex rounded-full border-[3px] border-paper-50 bg-paper-50">
           <LiveDot status={status} size="h-2.5 w-2.5" />
         </span>
       )}
@@ -116,10 +117,10 @@ export const Avatar = ({ name = '', size = 'h-11 w-11 text-sm', status, classNam
 /* ---------- Empty state ---------- */
 export const EmptyState = ({ icon: Icon = Info, title, description, action, className = '' }) => (
   <div className={`flex flex-col items-center justify-center px-6 py-14 text-center ${className}`}>
-    <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-brand-100 bg-brand-50">
+    <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full border border-dashed border-forest-300 bg-forest-50">
       <Icon className="h-7 w-7 text-brand-600" aria-hidden />
     </div>
-    <h3 className="text-lg font-bold text-slate-900">{title}</h3>
+    <h3 className="font-serif text-xl font-semibold text-ink-900">{title}</h3>
     {description && <p className="mt-1.5 max-w-sm text-sm text-slate-500">{description}</p>}
     {action && <div className="mt-6">{action}</div>}
   </div>
@@ -139,8 +140,8 @@ export const StatCard = ({ icon: Icon, label, value, hint, tone = 'brand', class
     <Card className={`p-5 ${className}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[13px] font-semibold text-slate-500">{label}</p>
-          <p className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 tabular-nums">{value ?? '—'}</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-500">{label}</p>
+          <p className="mt-2 font-serif text-4xl font-semibold tracking-tight text-ink-900 tabular-nums">{value ?? '—'}</p>
           {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
         </div>
         {Icon && (

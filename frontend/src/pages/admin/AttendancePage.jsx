@@ -108,10 +108,10 @@ const AttendancePage = () => {
   };
 
   const chips = [
-    { label: 'Check-ins', value: summary.total, cls: 'text-white' },
-    { label: 'On shift now', value: summary.onShift, cls: 'text-emerald-300' },
-    { label: 'Completed', value: summary.completed, cls: 'text-brand-300' },
-    { label: 'Auto checked-out', value: summary.auto, cls: 'text-amber-300' },
+    { label: 'Check-ins', value: summary.total, cls: 'text-slate-900' },
+    { label: 'On shift now', value: summary.onShift, cls: 'text-emerald-700' },
+    { label: 'Completed', value: summary.completed, cls: 'text-brand-700' },
+    { label: 'Auto checked-out', value: summary.auto, cls: 'text-amber-700' },
   ];
 
   const comments = (l) => (l.comments || '').split(' | ').filter(Boolean);
@@ -120,8 +120,8 @@ const AttendancePage = () => {
     <div className="animate-fade-up space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-white">Attendance</h1>
-          <p className="mt-1.5 text-slate-400">Geofenced, photo-verified check-ins for every shift.</p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Attendance</h1>
+          <p className="mt-1.5 text-slate-500">Geofenced, photo-verified check-ins for every shift.</p>
         </div>
         <Button variant="secondary" icon={Download} onClick={exportCsv} disabled={!logs?.length}>
           Export CSV
@@ -145,7 +145,7 @@ const AttendancePage = () => {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {chips.map((c) => (
           <Card key={c.label} className="p-4">
-            <p className="text-xs font-medium text-slate-400">{c.label}</p>
+            <p className="text-xs font-medium text-slate-500">{c.label}</p>
             <p className={`mt-1 text-2xl font-extrabold tabular-nums ${c.cls}`}>{logs ? c.value : '—'}</p>
           </Card>
         ))}
@@ -165,9 +165,9 @@ const AttendancePage = () => {
         </Card>
       ) : (
         <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="border-b border-white/[0.06] text-xs uppercase tracking-wider text-slate-500">
+              <thead className="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-5 py-3.5 font-semibold">Officer</th>
                   {isSuperAdmin && <th className="px-5 py-3.5 font-semibold">Office</th>}
@@ -180,17 +180,17 @@ const AttendancePage = () => {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.04]">
+              <tbody className="divide-y divide-slate-100">
                 {logs.map((l) => {
                   const isOpen = expanded === l._id;
                   return (
                     <Fragment key={l._id}>
-                      <tr className="transition hover:bg-white/[0.02]">
+                      <tr className="transition hover:bg-slate-50">
                         <td className="px-5 py-4">
                           <div className="flex items-center gap-3">
                             <Avatar name={l.officerId?.name || '?'} size="h-10 w-10 text-xs" />
                             <div className="min-w-0">
-                              <p className="truncate font-semibold text-white">{l.officerId?.name || 'Removed officer'}</p>
+                              <p className="truncate font-semibold text-slate-900">{l.officerId?.name || 'Removed officer'}</p>
                               <p className="truncate text-xs text-slate-500">
                                 <span className="font-mono">{l.officerId?.employeeId}</span>
                                 {l.officerId?.designation && ` · ${l.officerId.designation}`}
@@ -198,12 +198,12 @@ const AttendancePage = () => {
                             </div>
                           </div>
                         </td>
-                        {isSuperAdmin && <td className="px-5 py-4 text-slate-300">{l.office?.officeName || '—'}</td>}
-                        <td className="px-5 py-4 font-semibold text-slate-200 tabular-nums">{formatTime(l.checkInTime)}</td>
+                        {isSuperAdmin && <td className="px-5 py-4 text-slate-600">{l.office?.officeName || '—'}</td>}
+                        <td className="px-5 py-4 font-semibold text-slate-800 tabular-nums">{formatTime(l.checkInTime)}</td>
                         <td className="px-5 py-4">
                           {l.actualCheckOut ? (
                             <div className="flex flex-col items-start gap-1">
-                              <span className="font-semibold text-slate-200 tabular-nums">{formatTime(l.actualCheckOut)}</span>
+                              <span className="font-semibold text-slate-800 tabular-nums">{formatTime(l.actualCheckOut)}</span>
                               {l.autoCheckedOut && (
                                 <Badge tone="amber">
                                   <Bot className="h-3 w-3" /> Auto
@@ -214,8 +214,8 @@ const AttendancePage = () => {
                             <Badge tone="emerald">On shift</Badge>
                           )}
                         </td>
-                        <td className="px-5 py-4 text-slate-300 tabular-nums">{formatDuration(l.checkInTime, l.actualCheckOut || now)}</td>
-                        <td className="px-5 py-4 text-slate-300">
+                        <td className="px-5 py-4 text-slate-600 tabular-nums">{formatDuration(l.checkInTime, l.actualCheckOut || now)}</td>
+                        <td className="px-5 py-4 text-slate-600">
                           {l.checkInLocation?.distanceMeters != null ? (
                             <span className="inline-flex items-center gap-1.5">
                               <MapPin className="h-3.5 w-3.5 text-slate-500" />
@@ -232,7 +232,7 @@ const AttendancePage = () => {
                             </Button>
                             <button
                               onClick={() => setExpanded(isOpen ? null : l._id)}
-                              className="rounded-lg p-2 text-slate-400 transition hover:bg-white/5 hover:text-white"
+                              className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-50 hover:text-slate-900"
                               aria-expanded={isOpen}
                               aria-label="Show activity log"
                             >
@@ -242,12 +242,12 @@ const AttendancePage = () => {
                         </td>
                       </tr>
                       {isOpen && (
-                        <tr className="bg-white/[0.015]">
+                        <tr className="bg-slate-50">
                           <td colSpan={isSuperAdmin ? 7 : 6} className="px-5 py-4">
-                            <ol className="relative space-y-3 border-l border-white/10 pl-5">
+                            <ol className="relative space-y-3 border-l border-slate-200 pl-5">
                               {comments(l).length ? (
                                 comments(l).map((c, i) => (
-                                  <li key={i} className="relative text-sm text-slate-300">
+                                  <li key={i} className="relative text-sm text-slate-600">
                                     <span className="absolute -left-[25px] top-1.5 h-2 w-2 rounded-full bg-brand-400" />
                                     {c}
                                   </li>
@@ -275,7 +275,7 @@ const AttendancePage = () => {
           </div>
         )}
         <Alert type="error">{photo?.error}</Alert>
-        {photo?.src && <img src={photo.src} alt={`Check-in selfie of ${photo.log.officerId?.name || 'officer'}`} className="w-full rounded-2xl border border-white/10" />}
+        {photo?.src && <img src={photo.src} alt={`Check-in selfie of ${photo.log.officerId?.name || 'officer'}`} className="w-full rounded-2xl border border-slate-200" />}
       </Modal>
     </div>
   );

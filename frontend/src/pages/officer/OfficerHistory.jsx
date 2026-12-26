@@ -11,27 +11,27 @@ const LogRow = ({ log, now }) => {
   const entries = (log.comments || '').split(' | ').filter(Boolean);
 
   return (
-    <li className="border-b border-white/[0.06] last:border-0">
+    <li className="border-b border-slate-200 last:border-0">
       <button
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="grid w-full grid-cols-2 items-center gap-x-4 gap-y-2 px-5 py-4 text-left transition hover:bg-white/[0.03] md:grid-cols-[1.3fr_1fr_1fr_1fr_1fr_24px]"
+        className="grid w-full grid-cols-2 items-center gap-x-4 gap-y-2 px-5 py-4 text-left transition hover:bg-slate-50 md:grid-cols-[1.3fr_1fr_1fr_1fr_1fr_24px]"
       >
         <div className="col-span-2 flex items-center gap-2 md:col-span-1">
-          <span className="font-semibold text-white">{formatDate(log.checkInTime)}</span>
+          <span className="font-semibold text-slate-900">{formatDate(log.checkInTime)}</span>
           {log.autoCheckedOut && <Badge tone="amber">Auto</Badge>}
           {inProgress && <Badge tone="emerald">Live</Badge>}
         </div>
         <div className="text-sm">
           <span className="text-slate-500 md:hidden">In </span>
-          <span className="text-slate-200">{formatTime(log.checkInTime)}</span>
+          <span className="text-slate-800">{formatTime(log.checkInTime)}</span>
         </div>
         <div className="text-sm">
           <span className="text-slate-500 md:hidden">Out </span>
-          <span className={inProgress ? 'font-semibold text-emerald-300' : 'text-slate-200'}>{inProgress ? 'In progress' : formatTime(log.actualCheckOut)}</span>
+          <span className={inProgress ? 'font-semibold text-emerald-700' : 'text-slate-800'}>{inProgress ? 'In progress' : formatTime(log.actualCheckOut)}</span>
         </div>
-        <div className="text-sm font-semibold text-white tabular-nums">{formatDuration(log.checkInTime, log.actualCheckOut || now)}</div>
-        <div className="flex items-center gap-1.5 text-sm text-slate-400">
+        <div className="text-sm font-semibold text-slate-900 tabular-nums">{formatDuration(log.checkInTime, log.actualCheckOut || now)}</div>
+        <div className="flex items-center gap-1.5 text-sm text-slate-500">
           <MapPin className="h-3.5 w-3.5" />
           {log.checkInLocation?.distanceMeters !== undefined ? `${log.checkInLocation.distanceMeters} m` : '—'}
         </div>
@@ -41,7 +41,7 @@ const LogRow = ({ log, now }) => {
         <ol className="animate-fade-in space-y-2 px-5 pb-5">
           {entries.length === 0 && <li className="text-sm text-slate-500">No notes for this day.</li>}
           {entries.map((entry, i) => (
-            <li key={`${i}-${entry}`} className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-sm text-slate-300">
+            <li key={`${i}-${entry}`} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
               {entry}
             </li>
           ))}
@@ -79,8 +79,8 @@ const OfficerHistory = () => {
   return (
     <div className="space-y-8">
       <header className="animate-fade-up">
-        <h1 className="text-3xl font-extrabold tracking-tight text-white">Attendance history</h1>
-        <p className="mt-2 text-slate-400">Your last 60 shifts at a glance.</p>
+        <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Attendance history</h1>
+        <p className="mt-2 text-slate-500">Your last 60 shifts at a glance.</p>
       </header>
 
       {error && (
@@ -106,7 +106,7 @@ const OfficerHistory = () => {
       </div>
 
       <Card className="overflow-hidden">
-        <div className="hidden grid-cols-[1.3fr_1fr_1fr_1fr_1fr_24px] gap-4 border-b border-white/[0.06] px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-500 md:grid">
+        <div className="hidden grid-cols-[1.3fr_1fr_1fr_1fr_1fr_24px] gap-4 border-b border-slate-200 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-500 md:grid">
           <span>Date</span>
           <span>Check-in</span>
           <span>Check-out</span>

@@ -105,8 +105,8 @@ const toPayload = (f) => {
 };
 
 const Section = ({ title, description, children }) => (
-  <fieldset className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-5">
-    <legend className="px-2 text-sm font-bold text-white">{title}</legend>
+  <fieldset className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+    <legend className="px-2 text-sm font-bold text-slate-900">{title}</legend>
     {description && <p className="-mt-1 mb-4 text-xs text-slate-500">{description}</p>}
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{children}</div>
   </fieldset>
@@ -223,8 +223,8 @@ const OfficesPage = () => {
     <div className="animate-fade-up space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-white">{isSuperAdmin ? 'Offices' : 'My Office'}</h1>
-          <p className="mt-1.5 text-slate-400">{isSuperAdmin ? 'Government offices citizens can find and track live.' : 'Keep your office details accurate for citizens.'}</p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">{isSuperAdmin ? 'Offices' : 'My Office'}</h1>
+          <p className="mt-1.5 text-slate-500">{isSuperAdmin ? 'Government offices citizens can find and track live.' : 'Keep your office details accurate for citizens.'}</p>
         </div>
         {isSuperAdmin && (
           <Button icon={PlusCircle} onClick={openCreate}>
@@ -260,29 +260,29 @@ const OfficesPage = () => {
             return (
               <Card key={o._id} hover className="flex flex-col p-5">
                 <div className="flex items-start gap-4">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-gradient-to-br from-brand-500/20 to-accent-500/10">
-                    <Building2 className="h-6 w-6 text-brand-300" />
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-gradient-to-br from-brand-100 to-accent-100">
+                    <Building2 className="h-6 w-6 text-brand-700" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="truncate text-lg font-bold text-white">{o.officeName}</h2>
+                      <h2 className="truncate text-lg font-bold text-slate-900">{o.officeName}</h2>
                       <Badge tone="brand">{o.officeType}</Badge>
                     </div>
-                    <p className="mt-0.5 truncate text-sm text-slate-400">{o.departmentMinistry}</p>
+                    <p className="mt-0.5 truncate text-sm text-slate-500">{o.departmentMinistry}</p>
                   </div>
                   <div className="flex shrink-0 gap-1">
-                    <button onClick={() => openEdit(o)} className="rounded-lg p-2 text-slate-400 transition hover:bg-white/5 hover:text-white" aria-label={`Edit ${o.officeName}`} title="Edit">
+                    <button onClick={() => openEdit(o)} className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-50 hover:text-slate-900" aria-label={`Edit ${o.officeName}`} title="Edit">
                       <Pencil className="h-4 w-4" />
                     </button>
                     {isSuperAdmin && (
-                      <button onClick={() => setDeleting(o)} className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300" aria-label={`Delete ${o.officeName}`} title="Delete">
+                      <button onClick={() => setDeleting(o)} className="rounded-lg p-2 text-slate-500 transition hover:bg-rose-50 hover:text-rose-800" aria-label={`Delete ${o.officeName}`} title="Delete">
                         <Trash2 className="h-4 w-4" />
                       </button>
                     )}
                   </div>
                 </div>
 
-                <div className="mt-4 grid grid-cols-1 gap-2 text-sm text-slate-300 sm:grid-cols-2">
+                <div className="mt-4 grid grid-cols-1 gap-2 text-sm text-slate-600 sm:grid-cols-2">
                   <p className="flex items-center gap-2">
                     <MapPin className="h-4 w-4 shrink-0 text-slate-500" />
                     <span className="truncate">{[o.location?.village, o.location?.mandal, o.location?.district].filter(Boolean).join(', ')}</span>
@@ -298,8 +298,8 @@ const OfficesPage = () => {
                   <p className="flex items-center gap-2">
                     {hasGps ? (
                       <>
-                        <Satellite className="h-4 w-4 shrink-0 text-emerald-400" />
-                        <span className="text-emerald-300">Geofence active</span>
+                        <Satellite className="h-4 w-4 shrink-0 text-emerald-700" />
+                        <span className="text-emerald-700">Geofence active</span>
                       </>
                     ) : (
                       <Badge tone="amber">

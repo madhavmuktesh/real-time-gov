@@ -95,12 +95,12 @@ const Step = ({ n, title, done, children }) => (
   <div className="relative pl-12">
     <span
       className={`absolute left-0 top-0 flex h-8 w-8 items-center justify-center rounded-full border text-sm font-bold ${
-        done ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300' : 'border-white/15 bg-white/[0.04] text-slate-300'
+        done ? 'border-emerald-300 bg-emerald-100 text-emerald-700' : 'border-slate-300 bg-slate-50 text-slate-600'
       }`}
     >
       {done ? <CircleCheck className="h-4 w-4" /> : n}
     </span>
-    <h3 className="mb-3 pt-1 font-semibold text-white">{title}</h3>
+    <h3 className="mb-3 pt-1 font-semibold text-slate-900">{title}</h3>
     {children}
   </div>
 );
@@ -217,11 +217,11 @@ const CheckInWizard = ({ office, radius, onCheckedIn }) => {
 
   return (
     <Card className="relative overflow-hidden p-6 sm:p-8">
-      <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-accent-500/15 blur-3xl" />
+      <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-accent-100 blur-3xl" />
       <div className="relative mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-white">Start your shift</h2>
-          <p className="mt-1 text-sm text-slate-400">Three quick steps — selfie, shift time, and location check.</p>
+          <h2 className="text-xl font-bold text-slate-900">Start your shift</h2>
+          <p className="mt-1 text-sm text-slate-500">Three quick steps — selfie, shift time, and location check.</p>
         </div>
         <Badge tone="slate">Not checked in</Badge>
       </div>
@@ -232,15 +232,15 @@ const CheckInWizard = ({ office, radius, onCheckedIn }) => {
             {cameraError}
           </Alert>
           {photo ? (
-            <div className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-white/10">
+            <div className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-slate-200">
               <img src={photo} alt="Your check-in selfie" className="aspect-[4/3] w-full object-cover" />
-              <Button size="sm" variant="secondary" icon={RefreshCcw} onClick={retake} className="absolute right-3 top-3 bg-ink-950/70 backdrop-blur">
+              <Button size="sm" variant="secondary" icon={RefreshCcw} onClick={retake} className="absolute right-3 top-3 bg-white/85 backdrop-blur">
                 Retake
               </Button>
             </div>
           ) : cameraOn ? (
             <div className="w-full max-w-sm">
-              <div className="overflow-hidden rounded-2xl border border-white/10 bg-black">
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-black">
                 <video ref={videoRef} autoPlay playsInline muted className="aspect-[4/3] w-full -scale-x-100 object-cover" />
               </div>
               <div className="mt-3 flex gap-2">
@@ -255,7 +255,7 @@ const CheckInWizard = ({ office, radius, onCheckedIn }) => {
           ) : (
             <button
               onClick={startCamera}
-              className="flex aspect-[4/3] w-full max-w-sm flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-white/15 bg-white/[0.02] text-slate-400 transition hover:border-brand-400/50 hover:bg-brand-500/5 hover:text-white"
+              className="flex aspect-[4/3] w-full max-w-sm flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 text-slate-500 transition hover:border-brand-300 hover:bg-brand-50 hover:text-slate-900"
             >
               <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-gradient shadow-glow">
                 <Camera className="h-6 w-6 text-white" />
@@ -282,8 +282,8 @@ const CheckInWizard = ({ office, radius, onCheckedIn }) => {
         </Step>
 
         <Step n={3} title="Verify location & check in" done={false}>
-          <p className="mb-4 flex items-center gap-2 text-sm text-slate-400">
-            <MapPin className="h-4 w-4 text-accent-300" /> You must be within {radius} m of {office?.officeName || 'your office'}.
+          <p className="mb-4 flex items-center gap-2 text-sm text-slate-500">
+            <MapPin className="h-4 w-4 text-accent-700" /> You must be within {radius} m of {office?.officeName || 'your office'}.
           </p>
           <Alert type="error" className="mb-4">
             {error}
@@ -374,29 +374,29 @@ const ActiveShift = ({ log, status, statusNote: initialNote, onStatusChange, onL
     <div className="space-y-6">
       {/* Shift timer */}
       <Card className="relative overflow-hidden p-6 sm:p-8">
-        <div className="pointer-events-none absolute -left-20 -top-24 h-64 w-64 rounded-full bg-emerald-500/15 blur-3xl" />
+        <div className="pointer-events-none absolute -left-20 -top-24 h-64 w-64 rounded-full bg-emerald-100 blur-3xl" />
         <div className="relative flex flex-wrap items-start justify-between gap-6">
           <div>
             <div className="flex items-center gap-2">
               <StatusBadge status={status} />
               {log.checkInLocation?.distanceMeters !== undefined && <Badge tone="teal">{log.checkInLocation.distanceMeters} m from office</Badge>}
             </div>
-            <p className="mt-5 text-sm font-medium text-slate-400">Time on shift</p>
-            <p className="mt-1 font-mono text-5xl font-semibold tracking-tight text-white tabular-nums sm:text-6xl">{clock}</p>
+            <p className="mt-5 text-sm font-medium text-slate-500">Time on shift</p>
+            <p className="mt-1 font-mono text-5xl font-semibold tracking-tight text-slate-900 tabular-nums sm:text-6xl">{clock}</p>
           </div>
           <div className="grid grid-cols-2 gap-6 text-sm">
             <div>
               <p className="text-slate-500">Checked in</p>
-              <p className="mt-1 text-lg font-bold text-white">{formatTime(log.checkInTime)}</p>
+              <p className="mt-1 text-lg font-bold text-slate-900">{formatTime(log.checkInTime)}</p>
             </div>
             <div>
               <p className="text-slate-500">Shift ends</p>
-              <p className="mt-1 text-lg font-bold text-white">{formatTime(log.expectedCheckOut)}</p>
+              <p className="mt-1 text-lg font-bold text-slate-900">{formatTime(log.expectedCheckOut)}</p>
             </div>
           </div>
         </div>
         <div className="relative mt-6">
-          <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
+          <div className="h-2 overflow-hidden rounded-full bg-slate-100">
             <div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-accent-400 transition-all duration-1000" style={{ width: `${progress}%` }} />
           </div>
           <div className="mt-2 flex justify-between text-xs text-slate-500">
@@ -414,8 +414,8 @@ const ActiveShift = ({ log, status, statusNote: initialNote, onStatusChange, onL
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Live status */}
         <Card className="p-6">
-          <h2 className="font-bold text-white">Live status</h2>
-          <p className="mt-1 text-sm text-slate-400">Citizens see this instantly on the public roster.</p>
+          <h2 className="font-bold text-slate-900">Live status</h2>
+          <p className="mt-1 text-sm text-slate-500">Citizens see this instantly on the public roster.</p>
           <div className="mt-5 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Status">
             {STATUS_OPTIONS.map(({ value, icon: Icon, hint }) => {
               const active = selected === value;
@@ -427,7 +427,7 @@ const ActiveShift = ({ log, status, statusNote: initialNote, onStatusChange, onL
                   aria-checked={active}
                   onClick={() => setSelected(value)}
                   className={`flex flex-col items-center gap-2 rounded-xl border px-2 py-4 text-center transition ${
-                    active ? `${meta.chip} ring-2 ring-white/10` : 'border-white/[0.07] bg-white/[0.02] text-slate-400 hover:border-white/15 hover:text-slate-200'
+                    active ? `${meta.chip} ring-2 ring-slate-200` : 'border-slate-200 bg-slate-50 text-slate-500 hover:border-slate-300 hover:text-slate-800'
                   }`}
                 >
                   <Icon className="h-5 w-5" />
@@ -453,15 +453,15 @@ const ActiveShift = ({ log, status, statusNote: initialNote, onStatusChange, onL
 
         {/* Activity log */}
         <Card className="flex flex-col p-6">
-          <h2 className="font-bold text-white">Today&apos;s activity</h2>
-          <p className="mt-1 text-sm text-slate-400">Private work log, visible to your administrators.</p>
+          <h2 className="font-bold text-slate-900">Today&apos;s activity</h2>
+          <p className="mt-1 text-sm text-slate-500">Private work log, visible to your administrators.</p>
           <form onSubmit={saveUpdate} className="mt-5 space-y-3">
             <Textarea value={update} onChange={(e) => setUpdate(e.target.value)} maxLength={500} rows={2} placeholder="Add a work update…" aria-label="Work update" />
             <Button type="submit" variant="secondary" size="sm" icon={MessageSquareText} loading={savingUpdate} disabled={!update.trim()}>
               Add update
             </Button>
           </form>
-          <ol className="mt-5 max-h-64 space-y-3 overflow-y-auto border-l border-white/10 pl-4">
+          <ol className="mt-5 max-h-64 space-y-3 overflow-y-auto border-l border-slate-200 pl-4">
             {trail.map((entry, i) => {
               const idx = entry.indexOf(': ');
               const label = idx > 0 ? entry.slice(0, idx) : '';
@@ -469,8 +469,8 @@ const ActiveShift = ({ log, status, statusNote: initialNote, onStatusChange, onL
               return (
                 <li key={`${i}-${entry}`} className="relative">
                   <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-brand-400" />
-                  {label && <p className="text-xs font-semibold text-brand-300">{label}</p>}
-                  <p className="text-sm text-slate-300">{text}</p>
+                  {label && <p className="text-xs font-semibold text-brand-700">{label}</p>}
+                  <p className="text-sm text-slate-600">{text}</p>
                 </li>
               );
             })}
@@ -488,7 +488,7 @@ const ActiveShift = ({ log, status, statusNote: initialNote, onStatusChange, onL
         confirmLabel="Check out"
         description={
           <>
-            You have worked <strong className="text-white">{formatDuration(log.checkInTime, now)}</strong> today. Your status will switch to Off Duty.
+            You have worked <strong className="text-slate-900">{formatDuration(log.checkInTime, now)}</strong> today. Your status will switch to Off Duty.
           </>
         }
       >
@@ -554,9 +554,9 @@ const OfficerDashboard = () => {
   return (
     <div className="space-y-8">
       <header className="animate-fade-up">
-        <p className="text-sm font-semibold text-brand-300">{greeting()},</p>
-        <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">{profile?.name}</h1>
-        <p className="mt-2 flex items-center gap-2 text-slate-400">
+        <p className="text-sm font-semibold text-brand-700">{greeting()},</p>
+        <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">{profile?.name}</h1>
+        <p className="mt-2 flex items-center gap-2 text-slate-500">
           <Building2 className="h-4 w-4" /> {office?.officeName || 'No office assigned'}
         </p>
       </header>
@@ -590,7 +590,7 @@ const OfficerDashboard = () => {
 
         <aside className="space-y-6">
           <Card className="p-5">
-            <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-slate-400">Your details</h2>
+            <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-slate-500">Your details</h2>
             <dl className="space-y-3 text-sm">
               {[
                 [IdCard, 'Employee ID', profile?.employeeId],
@@ -600,7 +600,7 @@ const OfficerDashboard = () => {
                 <div key={label} className="flex items-center gap-3">
                   <Icon className="h-4 w-4 shrink-0 text-slate-500" />
                   <dt className="text-slate-500">{label}</dt>
-                  <dd className="ml-auto truncate font-semibold text-white">{value || '—'}</dd>
+                  <dd className="ml-auto truncate font-semibold text-slate-900">{value || '—'}</dd>
                 </div>
               ))}
             </dl>
@@ -608,9 +608,9 @@ const OfficerDashboard = () => {
 
           {office && (
             <Card className="p-5">
-              <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-slate-400">Your office</h2>
-              <p className="font-semibold text-white">{office.officeName}</p>
-              <div className="mt-3 space-y-2.5 text-sm text-slate-400">
+              <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-slate-500">Your office</h2>
+              <p className="font-semibold text-slate-900">{office.officeName}</p>
+              <div className="mt-3 space-y-2.5 text-sm text-slate-500">
                 <p className="flex gap-2.5">
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
                   {office.contact?.officeAddress}
@@ -620,7 +620,7 @@ const OfficerDashboard = () => {
                   {office.timings?.workingHours}
                 </p>
                 <p className="flex gap-2.5">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
                   You must be within {profile?.geofenceRadiusMeters || 100} m of the office to check in.
                 </p>
               </div>

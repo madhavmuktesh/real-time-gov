@@ -15,13 +15,14 @@ const HIGHLIGHTS = [
 ];
 
 const OfficerLogin = () => {
-  const [employeeId, setEmployeeId] = useState('');
+  const location = useLocation();
+  // Pre-filled when arriving from the account activation screen
+  const [employeeId, setEmployeeId] = useState(() => location.state?.employeeId || '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -47,7 +48,7 @@ const OfficerLogin = () => {
       highlights={HIGHLIGHTS}
       footer={
         <span className="inline-flex items-start gap-2 text-left">
-          <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent-300" />
+          <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent-700" />
           <span>First time here? Use the activation link in the invitation email from your administrator to set your password.</span>
         </span>
       }
@@ -65,9 +66,15 @@ const OfficerLogin = () => {
           spellCheck={false}
           maxLength={50}
           required
-          autoFocus
+          autoFocus={!location.state?.employeeId}
         />
-        <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+        <PasswordInput
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          autoComplete="current-password"
+          autoFocus={Boolean(location.state?.employeeId)}
+        />
         <Button type="submit" variant="success" block size="lg" loading={loading} icon={LogIn}>
           {loading ? 'Verifying…' : 'Sign in securely'}
         </Button>

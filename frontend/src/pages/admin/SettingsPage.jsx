@@ -13,9 +13,9 @@ const POSTURE = [
 ];
 
 const Row = ({ label, children }) => (
-  <div className="flex flex-col gap-1 border-b border-white/[0.05] py-3 last:border-0 sm:flex-row sm:items-center sm:justify-between">
-    <dt className="text-sm text-slate-400">{label}</dt>
-    <dd className="text-sm font-semibold text-white">{children}</dd>
+  <div className="flex flex-col gap-1 border-b border-slate-200 py-3 last:border-0 sm:flex-row sm:items-center sm:justify-between">
+    <dt className="text-sm text-slate-500">{label}</dt>
+    <dd className="text-sm font-semibold text-slate-900">{children}</dd>
   </div>
 );
 
@@ -33,15 +33,15 @@ const SettingsPage = () => {
   return (
     <div className="animate-fade-up space-y-6">
       <div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-white">Settings</h1>
-        <p className="mt-1.5 text-slate-400">Your account and security.</p>
+        <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Settings</h1>
+        <p className="mt-1.5 text-slate-500">Your account and security.</p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card className="p-6">
           <div className="flex items-center gap-2.5">
-            <UserCog className="h-5 w-5 text-brand-300" />
-            <h2 className="text-lg font-bold text-white">Account</h2>
+            <UserCog className="h-5 w-5 text-brand-700" />
+            <h2 className="text-lg font-bold text-slate-900">Account</h2>
           </div>
           {!me ? (
             <Skeleton className="mt-5 h-40" />
@@ -50,7 +50,7 @@ const SettingsPage = () => {
               <div className="mt-5 flex items-center gap-4">
                 <Avatar name={me.name} size="h-14 w-14 text-base" />
                 <div className="min-w-0">
-                  <p className="truncate text-lg font-bold text-white">{me.name}</p>
+                  <p className="truncate text-lg font-bold text-slate-900">{me.name}</p>
                   <Badge tone={isSuperAdmin ? 'brand' : 'teal'} className="mt-1">
                     {isSuperAdmin ? 'Super Admin' : 'Office Admin'}
                   </Badge>
@@ -74,8 +74,8 @@ const SettingsPage = () => {
 
         <Card className="p-6">
           <div className="mb-5 flex items-center gap-2.5">
-            <KeyRound className="h-5 w-5 text-accent-300" />
-            <h2 className="text-lg font-bold text-white">Change password</h2>
+            <KeyRound className="h-5 w-5 text-accent-700" />
+            <h2 className="text-lg font-bold text-slate-900">Change password</h2>
           </div>
           <ChangePasswordForm endpoint="/admin/password" />
         </Card>
@@ -83,18 +83,18 @@ const SettingsPage = () => {
 
       <Card className="p-6">
         <div className="flex items-center gap-2.5">
-          <ShieldCheck className="h-5 w-5 text-emerald-400" />
-          <h2 className="text-lg font-bold text-white">Security posture</h2>
+          <ShieldCheck className="h-5 w-5 text-emerald-700" />
+          <h2 className="text-lg font-bold text-slate-900">Security posture</h2>
         </div>
         <ul className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {POSTURE.map(({ icon: Icon, title, text }) => (
-            <li key={title} className="flex gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-400/20 bg-emerald-500/10">
-                <Icon className="h-5 w-5 text-emerald-300" />
+            <li key={title} className="flex gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50">
+                <Icon className="h-5 w-5 text-emerald-700" />
               </span>
               <div>
-                <p className="font-semibold text-white">{title}</p>
-                <p className="mt-0.5 text-sm text-slate-400">{text}</p>
+                <p className="font-semibold text-slate-900">{title}</p>
+                <p className="mt-0.5 text-sm text-slate-500">{text}</p>
               </div>
             </li>
           ))}

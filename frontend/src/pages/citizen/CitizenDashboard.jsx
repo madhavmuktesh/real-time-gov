@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Search,
   MapPin,
@@ -78,23 +78,23 @@ const OfficeListItem = ({ office, active, favorite, onSelect, onToggleFavorite }
   <li>
     <div
       className={`group relative flex items-start gap-3 rounded-xl border p-3.5 transition ${
-        active ? 'border-brand-400/40 bg-brand-500/10 shadow-glow' : 'border-white/[0.06] bg-white/[0.02] hover:border-white/15 hover:bg-white/[0.05]'
+        active ? 'border-brand-300 bg-brand-50 shadow-glow' : 'border-slate-200 bg-slate-50 hover:border-slate-300 hover:bg-slate-100'
       }`}
     >
       <button onClick={() => onSelect(office._id)} className="flex min-w-0 flex-1 items-start gap-3 text-left">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-ink-800">
-          <Building2 className="h-5 w-5 text-brand-300" />
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-100">
+          <Building2 className="h-5 w-5 text-brand-700" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold text-white">{office.officeName}</span>
-          <span className="mt-0.5 flex items-center gap-1 truncate text-xs text-slate-400">
+          <span className="block truncate font-semibold text-slate-900">{office.officeName}</span>
+          <span className="mt-0.5 flex items-center gap-1 truncate text-xs text-slate-500">
             <MapPin className="h-3 w-3 shrink-0" />
             {[office.location?.mandal, office.location?.district].filter(Boolean).join(', ')}
           </span>
           {office.officerCount !== undefined && (
             <span className="mt-2 flex items-center gap-2 text-xs">
               <LiveDot status={office.availableCount ? 'Working' : 'Inactive'} size="h-2 w-2" />
-              <span className={office.availableCount ? 'font-semibold text-emerald-300' : 'text-slate-500'}>
+              <span className={office.availableCount ? 'font-semibold text-emerald-700' : 'text-slate-500'}>
                 {office.availableCount} of {office.officerCount} available
               </span>
               {office.officeType && <Badge className="ml-auto">{office.officeType}</Badge>}
@@ -104,18 +104,18 @@ const OfficeListItem = ({ office, active, favorite, onSelect, onToggleFavorite }
       </button>
       <button
         onClick={() => onToggleFavorite(office._id)}
-        className="rounded-lg p-1.5 text-slate-500 transition hover:bg-white/10 hover:text-amber-300"
+        className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-amber-800"
         aria-label={favorite ? 'Unpin office' : 'Pin office'}
         aria-pressed={favorite}
       >
-        <Star className={`h-4 w-4 ${favorite ? 'fill-amber-300 text-amber-300' : ''}`} />
+        <Star className={`h-4 w-4 ${favorite ? 'fill-amber-300 text-amber-700' : ''}`} />
       </button>
     </div>
   </li>
 );
 
 const InfoRow = ({ icon: Icon, children }) => (
-  <div className="flex items-start gap-2.5 text-sm text-slate-300">
+  <div className="flex items-start gap-2.5 text-sm text-slate-600">
     <Icon className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
     <div className="min-w-0">{children}</div>
   </div>
@@ -124,7 +124,7 @@ const InfoRow = ({ icon: Icon, children }) => (
 const LivePill = ({ connected }) => (
   <span
     className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-bold ${
-      connected ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-300' : 'border-white/10 bg-white/[0.04] text-slate-400'
+      connected ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-slate-50 text-slate-500'
     }`}
   >
     <LiveDot status={connected ? 'Working' : 'Inactive'} size="h-2 w-2" />
@@ -139,8 +139,8 @@ const OfficerCard = ({ officer }) => {
       <div className="flex items-start gap-3">
         <Avatar name={officer.name} status={officer.currentStatus} />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold text-white">{officer.name}</p>
-          <p className="truncate text-xs text-slate-400">{officer.designation}</p>
+          <p className="truncate font-semibold text-slate-900">{officer.name}</p>
+          <p className="truncate text-xs text-slate-500">{officer.designation}</p>
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -148,7 +148,7 @@ const OfficerCard = ({ officer }) => {
         {officer.statusUpdatedAt && <span className="text-[11px] text-slate-500">updated {timeAgo(officer.statusUpdatedAt)}</span>}
       </div>
       {officer.statusNote && meta.live && (
-        <p className="rounded-lg border border-white/[0.06] bg-white/[0.03] px-3 py-2 text-xs italic text-slate-300">“{officer.statusNote}”</p>
+        <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs italic text-slate-600">“{officer.statusNote}”</p>
       )}
     </Card>
   );
@@ -229,15 +229,6 @@ const CitizenDashboard = () => {
     [searchParams, searchKey]
   );
 
-  // Search (debounced); stale responses are ignored via the key check below
-  useEffect(() => {
-    fetchOffices();
-  }, [fetchOffices]);
-
-  const listLoading = results.key !== searchKey;
-  const offices = listLoading ? [] : results.offices;
-  const listError = listLoading ? null : results.error;
-
   const loadDetail = useCallback(async (id, { silent = false } = {}) => {
     if (!silent) {
       setDetailLoading(true);
@@ -259,6 +250,34 @@ const CitizenDashboard = () => {
     setDetail(null);
     loadDetail(id);
   };
+
+  // Search (debounced). Responses for outdated queries are discarded so a slow
+  // earlier request can never overwrite (or freeze) the latest results.
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    let active = true;
+    api
+      .get('/public/offices', { params: searchParams })
+      .then(({ data }) => {
+        if (!active) return;
+        setResults({ key: searchKey, offices: data, error: null });
+        // On wide screens open the first office right away instead of an empty panel
+        if (!autoOpened.current && data.length && window.matchMedia('(min-width: 1024px)').matches) {
+          autoOpened.current = true;
+          selectOffice(data[0]._id);
+        }
+      })
+      .catch((err) => active && setResults({ key: searchKey, offices: [], error: getErrorMessage(err) }));
+    return () => {
+      active = false;
+    };
+    // Only re-run when the query changes (selectOffice is recreated every render)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, searchKey]);
+
+  const listLoading = results.key !== searchKey;
+  const offices = listLoading ? [] : results.offices;
+  const listError = listLoading ? null : results.error;
 
   // Live status updates for the office being viewed
   const connected = useOfficeLive(selectedId, (payload) => {
@@ -329,14 +348,14 @@ const CitizenDashboard = () => {
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <div className={`mb-8 animate-fade-up ${selectedId ? 'hidden lg:block' : ''}`}>
-          <p className="text-sm font-semibold text-brand-300">{greeting()},</p>
-          <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">{user?.name?.split(' ')[0] || 'Citizen'} 👋</h1>
-          <p className="mt-2 text-slate-400">Find a government office and see who is available right now.</p>
+          <p className="text-sm font-semibold text-brand-700">{greeting()},</p>
+          <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">{user?.name?.split(' ')[0] || 'Citizen'} 👋</h1>
+          <p className="mt-2 text-slate-500">Find a government office and see who is available right now.</p>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
           {/* ---------- Left: search & list ---------- */}
-          <section className={`space-y-4 ${selectedId ? 'hidden lg:block' : ''}`} aria-label="Find an office">
+          <section className={`min-w-0 space-y-4 ${selectedId ? 'hidden lg:block' : ''}`} aria-label="Find an office">
             <Card className="space-y-3 p-4">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-500" />
@@ -372,8 +391,8 @@ const CitizenDashboard = () => {
 
             {!isSearching && pinnedWithCounts.length > 0 && (
               <Card className="p-4">
-                <h2 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-400">
-                  <Pin className="h-4 w-4 text-amber-300" /> Pinned offices
+                <h2 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-500">
+                  <Pin className="h-4 w-4 text-amber-700" /> Pinned offices
                 </h2>
                 <ul className="space-y-2">
                   {pinnedWithCounts.map((o) => (
@@ -385,7 +404,7 @@ const CitizenDashboard = () => {
 
             <Card className="p-4">
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-bold uppercase tracking-wider text-slate-400">{isSearching ? 'Results' : 'All offices'}</h2>
+                <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">{isSearching ? 'Results' : 'All offices'}</h2>
                 {!listLoading && <span className="text-xs text-slate-500">{offices.length} found</span>}
               </div>
               <Alert type="error">{listError}</Alert>
@@ -415,7 +434,7 @@ const CitizenDashboard = () => {
           </section>
 
           {/* ---------- Right: office detail ---------- */}
-          <section className={selectedId ? '' : 'hidden lg:block'} aria-label="Office details">
+          <section className={`min-w-0 ${selectedId ? '' : 'hidden lg:block'}`} aria-label="Office details">
             {!selectedId ? (
               <Card className="flex min-h-[480px] items-center justify-center">
                 <EmptyState
@@ -428,7 +447,7 @@ const CitizenDashboard = () => {
               <div className="space-y-5">
                 <button
                   onClick={() => setSelectedId(null)}
-                  className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-400 transition hover:bg-white/5 hover:text-white lg:hidden"
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-500 transition hover:bg-slate-50 hover:text-slate-900 lg:hidden"
                 >
                   <ArrowLeft className="h-4 w-4" /> Back to offices
                 </button>
@@ -441,15 +460,15 @@ const CitizenDashboard = () => {
                   <>
                     {/* Header */}
                     <Card className="relative animate-fade-up overflow-hidden p-6">
-                      <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-brand-500/20 blur-3xl" />
+                      <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-brand-100 blur-3xl" />
                       <div className="relative flex flex-wrap items-start justify-between gap-4">
                         <div className="min-w-0">
                           <div className="mb-2 flex flex-wrap items-center gap-2">
                             {office.officeType && <Badge tone="brand">{office.officeType}</Badge>}
                             {openNow !== null && <Badge tone={openNow ? 'emerald' : 'rose'}>{openNow ? 'Open now' : 'Closed'}</Badge>}
                           </div>
-                          <h2 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">{office.officeName}</h2>
-                          <p className="mt-1 text-slate-400">{office.departmentMinistry}</p>
+                          <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{office.officeName}</h2>
+                          <p className="mt-1 text-slate-500">{office.departmentMinistry}</p>
                         </div>
                         <div className="flex items-center gap-2">
                           <LivePill connected={connected} />
@@ -459,12 +478,12 @@ const CitizenDashboard = () => {
                             onClick={() => toggleFavorite(office._id)}
                             aria-label={favoriteIds.includes(office._id) ? 'Unpin office' : 'Pin office'}
                           >
-                            <Star className={`h-[18px] w-[18px] ${favoriteIds.includes(office._id) ? 'fill-amber-300 text-amber-300' : ''}`} />
+                            <Star className={`h-[18px] w-[18px] ${favoriteIds.includes(office._id) ? 'fill-amber-300 text-amber-700' : ''}`} />
                           </Button>
                         </div>
                       </div>
 
-                      {office.officeDescription && <p className="relative mt-4 text-sm leading-relaxed text-slate-300">{office.officeDescription}</p>}
+                      {office.officeDescription && <p className="relative mt-4 text-sm leading-relaxed text-slate-600">{office.officeDescription}</p>}
 
                       <div className="relative mt-5 grid gap-3 sm:grid-cols-2">
                         <InfoRow icon={MapPin}>
@@ -479,7 +498,7 @@ const CitizenDashboard = () => {
                             {office.contact.phoneNumbers.map((p, i) => (
                               <span key={p}>
                                 {i > 0 && ', '}
-                                <a href={`tel:${p.replace(/[^\d+]/g, '')}`} className="text-brand-300 hover:underline">
+                                <a href={`tel:${p.replace(/[^\d+]/g, '')}`} className="text-brand-700 hover:underline">
                                   {p}
                                 </a>
                               </span>
@@ -488,7 +507,7 @@ const CitizenDashboard = () => {
                         )}
                         {office.contact?.officialEmail && (
                           <InfoRow icon={Mail}>
-                            <a href={`mailto:${office.contact.officialEmail}`} className="break-all text-brand-300 hover:underline">
+                            <a href={`mailto:${office.contact.officialEmail}`} className="break-all text-brand-700 hover:underline">
                               {office.contact.officialEmail}
                             </a>
                           </InfoRow>
@@ -523,11 +542,11 @@ const CitizenDashboard = () => {
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                       {Object.entries(STATUS_META).map(([status, meta]) => (
                         <Card key={status} className="p-4">
-                          <div className="flex items-center gap-2 text-xs font-semibold text-slate-400">
+                          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
                             <LiveDot status={status} size="h-2 w-2" />
                             {meta.label}
                           </div>
-                          <p className={`mt-1.5 text-2xl font-extrabold tabular-nums ${statusCounts[status] ? meta.text : 'text-slate-600'}`}>{statusCounts[status]}</p>
+                          <p className={`mt-1.5 text-2xl font-extrabold tabular-nums ${statusCounts[status] ? meta.text : 'text-slate-400'}`}>{statusCounts[status]}</p>
                         </Card>
                       ))}
                     </div>
@@ -547,7 +566,7 @@ const CitizenDashboard = () => {
                               aria-selected={deptFilter === d}
                               onClick={() => setDeptFilter(d)}
                               className={`whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-semibold transition ${
-                                deptFilter === d ? 'border-brand-400/50 bg-brand-500/15 text-white' : 'border-white/10 text-slate-400 hover:border-white/20 hover:text-slate-200'
+                                deptFilter === d ? 'border-brand-300 bg-brand-100 text-slate-900' : 'border-slate-200 text-slate-500 hover:border-slate-300 hover:text-slate-800'
                               }`}
                             >
                               {d}
@@ -558,8 +577,8 @@ const CitizenDashboard = () => {
 
                         {visibleDepartments.map((dept) => (
                           <div key={dept}>
-                            <h3 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-400">
-                              <Radio className="h-4 w-4 text-accent-300" /> {dept}
+                            <h3 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-500">
+                              <Radio className="h-4 w-4 text-accent-700" /> {dept}
                             </h3>
                             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                               {detail.departments[dept].map((o) => (

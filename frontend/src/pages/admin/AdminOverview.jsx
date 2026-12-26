@@ -53,11 +53,11 @@ const AdminOverview = () => {
     <div className="animate-fade-up space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-300">Control centre</p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-700">Control centre</p>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
             {greeting()}, {user?.name?.split(' ')[0] || 'Admin'}
           </h1>
-          <p className="mt-1.5 text-slate-400">Here is what is happening across {isSuperAdmin ? 'all offices' : 'your office'} right now.</p>
+          <p className="mt-1.5 text-slate-500">Here is what is happening across {isSuperAdmin ? 'all offices' : 'your office'} right now.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="ghost" size="sm" icon={RefreshCw} onClick={load} loading={refreshing}>
@@ -93,8 +93,8 @@ const AdminOverview = () => {
         <Card className="p-6 lg:col-span-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <Activity className="h-5 w-5 text-accent-300" />
-              <h2 className="text-lg font-bold text-white">Live workforce</h2>
+              <Activity className="h-5 w-5 text-accent-700" />
+              <h2 className="text-lg font-bold text-slate-900">Live workforce</h2>
             </div>
             <span className="text-xs font-medium text-slate-500">Auto-refreshes every 30s</span>
           </div>
@@ -105,7 +105,7 @@ const AdminOverview = () => {
             <EmptyState icon={Users} title="No officers yet" description="Invite officers to see their live status here." />
           ) : (
             <>
-              <div className="mt-6 flex h-4 w-full overflow-hidden rounded-full bg-white/[0.05]" role="img" aria-label="Officer status distribution">
+              <div className="mt-6 flex h-4 w-full overflow-hidden rounded-full bg-slate-100" role="img" aria-label="Officer status distribution">
                 {STATUS_ORDER.map((s) => {
                   const count = stats.status?.[s] || 0;
                   if (!count) return null;
@@ -116,12 +116,12 @@ const AdminOverview = () => {
                 {STATUS_ORDER.map((s) => {
                   const count = stats.status?.[s] || 0;
                   return (
-                    <li key={s} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+                    <li key={s} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                       <div className="flex items-center gap-2">
                         <span className={`h-2.5 w-2.5 rounded-full ${STATUS_META[s].dot}`} />
-                        <span className="text-xs font-semibold text-slate-400">{STATUS_META[s].label}</span>
+                        <span className="text-xs font-semibold text-slate-500">{STATUS_META[s].label}</span>
                       </div>
-                      <p className="mt-2 text-2xl font-extrabold text-white tabular-nums">{count}</p>
+                      <p className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">{count}</p>
                       <p className="text-xs text-slate-500">{Math.round((count / total) * 100)}%</p>
                     </li>
                   );
@@ -133,8 +133,8 @@ const AdminOverview = () => {
 
         <Card className="p-6 lg:col-span-2">
           <div className="flex items-center gap-2.5">
-            <Clock className="h-5 w-5 text-brand-300" />
-            <h2 className="text-lg font-bold text-white">Recent check-ins</h2>
+            <Clock className="h-5 w-5 text-brand-700" />
+            <h2 className="text-lg font-bold text-slate-900">Recent check-ins</h2>
           </div>
           {!stats ? (
             <div className="mt-5 space-y-3">
@@ -145,18 +145,18 @@ const AdminOverview = () => {
           ) : !stats.recentCheckIns?.length ? (
             <EmptyState icon={Clock} title="No check-ins yet today" description="Officers' check-ins will appear here as they arrive." />
           ) : (
-            <ul className="mt-5 divide-y divide-white/[0.05]">
+            <ul className="mt-5 divide-y divide-slate-100">
               {stats.recentCheckIns.map((log) => (
                 <li key={log._id} className="flex items-center gap-3 py-3">
                   <Avatar name={log.officerId?.name || '?'} size="h-10 w-10 text-xs" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-white">{log.officerId?.name || 'Removed officer'}</p>
+                    <p className="truncate text-sm font-semibold text-slate-900">{log.officerId?.name || 'Removed officer'}</p>
                     <p className="truncate text-xs text-slate-500">
                       {[log.officerId?.designation, log.officerId?.department].filter(Boolean).join(' · ')}
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-sm font-semibold text-slate-200 tabular-nums">{formatTime(log.checkInTime)}</p>
+                    <p className="text-sm font-semibold text-slate-800 tabular-nums">{formatTime(log.checkInTime)}</p>
                     <p className="text-[11px] text-slate-500">{timeAgo(log.checkInTime)}</p>
                   </div>
                 </li>

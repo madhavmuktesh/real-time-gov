@@ -61,17 +61,17 @@ const AdminLayout = () => {
         <Logo to="/admin" />
         <button
           onClick={() => setDrawerOpen(false)}
-          className="rounded-lg p-2 text-slate-400 transition hover:bg-white/5 hover:text-white lg:hidden"
+          className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-50 hover:text-slate-900 lg:hidden"
           aria-label="Close menu"
         >
           <X className="h-5 w-5" />
         </button>
       </div>
 
-      <div className="mx-4 mb-5 flex items-center gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.03] p-3">
+      <div className="mx-4 mb-5 flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3">
         <Avatar name={user?.name} size="h-10 w-10 text-sm" />
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-white">{user?.name}</p>
+          <p className="truncate text-sm font-semibold text-slate-900">{user?.name}</p>
           <Badge tone={isSuperAdmin ? 'brand' : 'teal'} className="mt-1">
             {isSuperAdmin ? 'Super Admin' : 'Office Admin'}
           </Badge>
@@ -87,8 +87,8 @@ const AdminLayout = () => {
             className={({ isActive }) =>
               `group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
                 isActive
-                  ? 'bg-gradient-to-r from-brand-500/20 to-transparent text-white shadow-[inset_2px_0_0_0_#818cf8]'
-                  : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
+                  ? 'bg-brand-50 text-brand-700 shadow-[inset_3px_0_0_0_#1f4fe0]'
+                  : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
               }`
             }
           >
@@ -98,10 +98,10 @@ const AdminLayout = () => {
         ))}
       </nav>
 
-      <div className="border-t border-white/[0.06] p-3">
+      <div className="border-t border-slate-200 p-3">
         <button
           onClick={handleLogout}
-          className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-rose-300 transition hover:bg-rose-500/10"
+          className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50"
         >
           <LogOut className="h-[18px] w-[18px]" /> Sign out
         </button>
@@ -114,15 +114,15 @@ const AdminLayout = () => {
       <AuroraBackground intensity="subtle" />
 
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-white/[0.06] bg-ink-950/70 backdrop-blur-xl lg:block">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-slate-200 bg-white/85 backdrop-blur-xl lg:block">
         {sidebar}
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-white/[0.06] bg-ink-950/80 px-4 backdrop-blur-xl lg:hidden">
+      <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200 bg-white px-4 backdrop-blur-xl lg:hidden">
         <button
           onClick={() => setDrawerOpen(true)}
-          className="rounded-lg p-2 text-slate-300 transition hover:bg-white/5"
+          className="rounded-lg p-2 text-slate-600 transition hover:bg-slate-50"
           aria-label="Open menu"
           aria-expanded={drawerOpen}
         >
@@ -134,10 +134,10 @@ const AdminLayout = () => {
       {/* Mobile drawer */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 animate-fade-in bg-ink-950/80 backdrop-blur-sm" onClick={() => setDrawerOpen(false)} aria-hidden />
+          <div className="absolute inset-0 animate-fade-in bg-slate-900/40 backdrop-blur-sm" onClick={() => setDrawerOpen(false)} aria-hidden />
           {/* Any link tap inside the drawer navigates, so close it */}
           <aside
-            className="absolute inset-y-0 left-0 w-72 max-w-[85vw] animate-slide-in-right border-r border-white/[0.06] bg-ink-900"
+            className="absolute inset-y-0 left-0 w-72 max-w-[85vw] animate-slide-in-right border-r border-slate-200 bg-white"
             onClick={(e) => e.target.closest('a') && setDrawerOpen(false)}
           >
             {sidebar}

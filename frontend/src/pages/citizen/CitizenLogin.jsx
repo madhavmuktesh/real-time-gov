@@ -47,7 +47,7 @@ const CitizenLogin = () => {
       footer={
         <>
           New to GovConnect?{' '}
-          <Link to="/citizen/register" className="font-semibold text-brand-300 hover:text-brand-400">
+          <Link to="/citizen/register" className="font-semibold text-brand-700 hover:text-brand-800">
             Create a free account
           </Link>
         </>

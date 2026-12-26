@@ -124,8 +124,8 @@ const AdminsPage = () => {
     <div className="animate-fade-up space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-white">Administrators</h1>
-          <p className="mt-1.5 text-slate-400">People who can manage offices, officers and attendance.</p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Administrators</h1>
+          <p className="mt-1.5 text-slate-500">People who can manage offices, officers and attendance.</p>
         </div>
         <Button icon={ShieldPlus} onClick={openCreate}>
           Create admin
@@ -153,18 +153,18 @@ const AdminsPage = () => {
                 <Avatar name={a.name} size="h-12 w-12 text-sm" />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate font-semibold text-white">{a.name}</p>
+                    <p className="truncate font-semibold text-slate-900">{a.name}</p>
                     <Badge tone={a.role === 'super_admin' ? 'brand' : 'teal'}>{a.role === 'super_admin' ? 'Super' : 'Office'}</Badge>
                     {isSelf && <Badge>You</Badge>}
                   </div>
-                  <p className="truncate text-sm text-slate-400">{a.email}</p>
+                  <p className="truncate text-sm text-slate-500">{a.email}</p>
                   <p className="mt-0.5 truncate text-xs text-slate-500">
                     {a.officeName ? `${a.officeName} · ` : ''}
                     {a.lastLoginAt ? `Last login ${timeAgo(a.lastLoginAt)}` : `Added ${formatDate(a.createdAt)}`}
                   </p>
                 </div>
                 {!isSelf && (
-                  <button onClick={() => setDeleting(a)} className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300" aria-label={`Remove ${a.name}`} title="Remove">
+                  <button onClick={() => setDeleting(a)} className="rounded-lg p-2 text-slate-500 transition hover:bg-rose-50 hover:text-rose-800" aria-label={`Remove ${a.name}`} title="Remove">
                     <Trash2 className="h-4 w-4" />
                   </button>
                 )}

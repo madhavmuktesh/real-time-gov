@@ -56,7 +56,7 @@ const CitizenRegister = () => {
       footer={
         <>
           Already have an account?{' '}
-          <Link to="/citizen/login" className="font-semibold text-brand-300 hover:text-brand-400">
+          <Link to="/citizen/login" className="font-semibold text-brand-700 hover:text-brand-800">
             Sign in
           </Link>
         </>

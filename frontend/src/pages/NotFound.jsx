@@ -11,7 +11,7 @@ const NotFound = () => {
       <Logo />
       <main className="flex flex-1 flex-col items-center justify-center text-center">
         <div className="relative animate-fade-up">
-          <p className="select-none text-[8rem] font-extrabold leading-none tracking-tighter text-white/[0.06] sm:text-[12rem]" aria-hidden>
+          <p className="select-none text-[8rem] font-extrabold leading-none tracking-tighter text-slate-900/[0.04] sm:text-[12rem]" aria-hidden>
             404
           </p>
           <div className="absolute inset-0 flex items-center justify-center">
@@ -20,8 +20,8 @@ const NotFound = () => {
             </div>
           </div>
         </div>
-        <h1 className="mt-4 animate-fade-up text-3xl font-extrabold tracking-tight text-white sm:text-4xl">This page took the day off</h1>
-        <p className="mt-3 max-w-md animate-fade-up text-slate-400">The page you&apos;re looking for doesn&apos;t exist or has moved. Let&apos;s get you back on track.</p>
+        <h1 className="mt-4 animate-fade-up text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">This page took the day off</h1>
+        <p className="mt-3 max-w-md animate-fade-up text-slate-500">The page you&apos;re looking for doesn&apos;t exist or has moved. Let&apos;s get you back on track.</p>
         <div className="mt-8 flex animate-fade-up flex-col gap-3 sm:flex-row">
           <Button to="/" icon={Home}>
             Back to home

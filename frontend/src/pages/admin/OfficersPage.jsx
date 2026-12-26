@@ -23,8 +23,8 @@ const CopyLink = ({ url }) => {
     }
   };
   return (
-    <div className="mt-3 flex items-center gap-2 rounded-xl border border-white/10 bg-ink-950/70 p-2 pl-3">
-      <code className="min-w-0 flex-1 truncate font-mono text-xs text-teal-200">{url}</code>
+    <div className="mt-3 flex items-center gap-2 rounded-xl border border-slate-200 bg-white/85 p-2 pl-3">
+      <code className="min-w-0 flex-1 truncate font-mono text-xs text-teal-700">{url}</code>
       <Button size="sm" variant="secondary" icon={copied ? Check : Copy} onClick={copy}>
         {copied ? 'Copied' : 'Copy'}
       </Button>
@@ -204,21 +204,21 @@ const OfficersPage = () => {
 
   const renderActions = (o) => (
     <div className="flex items-center justify-end gap-1">
-      <button onClick={() => openEdit(o)} className="rounded-lg p-2 text-slate-400 transition hover:bg-white/5 hover:text-white" aria-label={`Edit ${o.name}`} title="Edit">
+      <button onClick={() => openEdit(o)} className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-50 hover:text-slate-900" aria-label={`Edit ${o.name}`} title="Edit">
         <Pencil className="h-4 w-4" />
       </button>
       {!o.activated && (
         <button
           onClick={() => resend(o)}
           disabled={resendingId === o._id}
-          className="rounded-lg p-2 text-slate-400 transition hover:bg-white/5 hover:text-brand-300 disabled:opacity-50"
+          className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-50 hover:text-brand-800 disabled:opacity-50"
           aria-label={`Resend invite to ${o.name}`}
           title="Resend invite"
         >
           <Send className={`h-4 w-4 ${resendingId === o._id ? 'animate-pulse' : ''}`} />
         </button>
       )}
-      <button onClick={() => setDeleting(o)} className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300" aria-label={`Remove ${o.name}`} title="Remove">
+      <button onClick={() => setDeleting(o)} className="rounded-lg p-2 text-slate-500 transition hover:bg-rose-50 hover:text-rose-800" aria-label={`Remove ${o.name}`} title="Remove">
         <Trash2 className="h-4 w-4" />
       </button>
     </div>
@@ -228,8 +228,8 @@ const OfficersPage = () => {
     <div className="animate-fade-up space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-white">Officers</h1>
-          <p className="mt-1.5 text-slate-400">Invite, manage and monitor your workforce.</p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Officers</h1>
+          <p className="mt-1.5 text-slate-500">Invite, manage and monitor your workforce.</p>
         </div>
         <Button icon={UserPlus} onClick={() => setInviteOpen(true)}>
           Invite officer
@@ -285,9 +285,9 @@ const OfficersPage = () => {
         <>
           {/* Desktop table */}
           <Card className="hidden overflow-hidden md:block">
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-white/[0.06] text-xs uppercase tracking-wider text-slate-500">
+                <thead className="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
                   <tr>
                     <th className="px-5 py-3.5 font-semibold">Officer</th>
                     <th className="px-5 py-3.5 font-semibold">Employee ID</th>
@@ -299,24 +299,24 @@ const OfficersPage = () => {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/[0.04]">
+                <tbody className="divide-y divide-slate-100">
                   {officers.map((o) => (
-                    <tr key={o._id} className="transition hover:bg-white/[0.02]">
+                    <tr key={o._id} className="transition hover:bg-slate-50">
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
                           <Avatar name={o.name} size="h-10 w-10 text-xs" />
                           <div className="min-w-0">
-                            <p className="truncate font-semibold text-white">{o.name}</p>
+                            <p className="truncate font-semibold text-slate-900">{o.name}</p>
                             <p className="truncate text-xs text-slate-500">{o.email}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-5 py-4 font-mono text-xs text-slate-300">{o.employeeId}</td>
+                      <td className="px-5 py-4 font-mono text-xs text-slate-600">{o.employeeId}</td>
                       <td className="px-5 py-4">
-                        <p className="text-slate-200">{o.designation}</p>
+                        <p className="text-slate-800">{o.designation}</p>
                         <p className="text-xs text-slate-500">{o.department}</p>
                       </td>
-                      {isSuperAdmin && <td className="px-5 py-4 text-slate-300">{o.office?.officeName || '—'}</td>}
+                      {isSuperAdmin && <td className="px-5 py-4 text-slate-600">{o.office?.officeName || '—'}</td>}
                       <td className="px-5 py-4">
                         <div className="flex flex-col items-start gap-1.5">
                           {o.activated ? <StatusBadge status={o.currentStatus} /> : <Badge tone="amber">Pending invite</Badge>}
@@ -340,13 +340,13 @@ const OfficersPage = () => {
                 <div className="flex items-start gap-3">
                   <Avatar name={o.name} size="h-11 w-11 text-sm" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-white">{o.name}</p>
+                    <p className="truncate font-semibold text-slate-900">{o.name}</p>
                     <p className="truncate text-xs text-slate-500">{o.email}</p>
-                    <p className="mt-1 font-mono text-[11px] text-slate-400">{o.employeeId}</p>
+                    <p className="mt-1 font-mono text-[11px] text-slate-500">{o.employeeId}</p>
                   </div>
                   {renderActions(o)}
                 </div>
-                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
                   {o.activated ? <StatusBadge status={o.currentStatus} /> : <Badge tone="amber">Pending invite</Badge>}
                   <span>
                     {o.designation} · {o.department}

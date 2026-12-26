@@ -65,11 +65,11 @@ const SetPassword = () => {
     return (
       <AuthShell {...shell} title="You're all set!" subtitle="Your officer account is now active" icon={CheckCircle2}>
         <div className="space-y-6 text-center">
-          <div className="rounded-2xl border border-emerald-400/20 bg-emerald-500/[0.06] p-5">
-            <p className="text-sm text-slate-400">Sign in with your Employee ID</p>
-            {employeeId && <p className="mt-2 font-mono text-2xl font-semibold tracking-wide text-white">{employeeId}</p>}
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+            <p className="text-sm text-slate-500">Sign in with your Employee ID</p>
+            {employeeId && <p className="mt-2 font-mono text-2xl font-semibold tracking-wide text-slate-900">{employeeId}</p>}
           </div>
-          <Button to="/officer/login" variant="success" block size="lg" iconRight={ArrowRight}>
+          <Button to="/officer/login" state={{ employeeId }} variant="success" block size="lg" iconRight={ArrowRight}>
             Continue to sign in
           </Button>
         </div>

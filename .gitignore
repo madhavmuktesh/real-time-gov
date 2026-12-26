@@ -16,3 +16,6 @@ coverage/
 Thumbs.db
 .vscode/
 .idea/
+
+# Local AI assistant / editor tooling
+.claude/

@@ -1,15 +1,18 @@
 const mongoose = require('mongoose');
 
-const connectDB = async () => {
+// Defence-in-depth against NoSQL operator injection: any `$`-prefixed keys in
+// query filters built from user input are neutralised by Mongoose.
+mongoose.set('sanitizeFilter', true);
+mongoose.set('strictQuery', true);
+
+const connectDB = async (uri) => {
   try {
-    // The connection string comes from your .env file
-    const conn = await mongoose.connect(process.env.MONGO_URI);
-    
+    const conn = await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
     console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
+    return conn;
   } catch (error) {
     console.error(`❌ MongoDB Connection Error: ${error.message}`);
-    // Exit the entire Node process if the database fails to connect
-    process.exit(1); 
+    process.exit(1);
   }
 };
 

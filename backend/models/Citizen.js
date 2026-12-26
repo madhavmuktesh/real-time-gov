@@ -1,18 +1,22 @@
 const mongoose = require('mongoose');
 
-const citizenSchema = new mongoose.Schema({
-  name: { type: String, required: true },
-  email: { 
-    type: String, 
-    required: true, 
-    unique: true,
-    lowercase: true,
-    trim: true
+const citizenSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 100 },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+      maxlength: 254,
+    },
+    password: { type: String, required: true, select: false },
+
+    // Offices the citizen pinned for quick access on their dashboard
+    favoriteOffices: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Office' }],
   },
-  password: { type: String, required: true }
-  
-  // All location fields have been removed. 
-  // The citizen's selected city will be handled purely in the React frontend state.
-}, { timestamps: true });
+  { timestamps: true }
+);
 
 module.exports = mongoose.model('Citizen', citizenSchema);

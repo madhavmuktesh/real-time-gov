@@ -1,58 +1,39 @@
-// backend/seedAdmin.js
+// Creates the first Super Admin.
+// Usage: SEED_ADMIN_EMAIL=you@gov.in SEED_ADMIN_PASSWORD='StrongPass123' npm run seed
+// If no password is supplied, a strong random one is generated and printed once.
+const crypto = require('crypto');
 const mongoose = require('mongoose');
-const bcrypt = require('bcrypt');
-require('dotenv').config();
-
-// Import the Admin model
+const { mongoUri } = require('./config/env');
 const Admin = require('./models/Admin');
+const v = require('./utils/validate');
+const { hashPassword } = require('./utils/password');
 
 const seedSuperAdmin = async () => {
   try {
-    // 1. Connect to MongoDB
-    const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/realtime_gov';
-    await mongoose.connect(MONGO_URI);
+    const email = v.email(process.env.SEED_ADMIN_EMAIL || 'admin@gov.in');
+    const password = v.password(process.env.SEED_ADMIN_PASSWORD || `${crypto.randomBytes(12).toString('base64url')}9a`);
+
+    await mongoose.connect(mongoUri);
     console.log('✅ Connected to MongoDB.');
 
-    // 2. Check if our default admin already exists
-    const adminEmail = 'admin@gov.in'; // You can change this to your email
-    const existingAdmin = await Admin.findOne({ email: adminEmail });
-    
-    if (existingAdmin) {
-      console.log('⚠️ Super Admin already exists! Run your server and log in.');
-      process.exit();
+    if (await Admin.exists({ email })) {
+      console.log(`⚠️  An admin with email ${email} already exists. Nothing to do.`);
+      return;
     }
 
-    // 3. Hash a temporary default password
-    const plainTextPassword = 'SuperSecretPassword123!';
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(plainTextPassword, salt);
+    await Admin.create({ name: 'System Administrator', email, password: await hashPassword(password), role: 'super_admin' });
 
-    // 4. Create the Super Admin record
-    const superAdmin = new Admin({
-      name: 'System Administrator',
-      email: adminEmail,
-      password: hashedPassword,
-      role: 'super_admin'
-      // Notice we do NOT include an officeId here.
-    });
-
-    await superAdmin.save();
-    
-    console.log('🎉 SUCCESS! Your first Super Admin has been created.');
+    console.log('🎉 Super Admin created.');
     console.log('----------------------------------------------------');
-    console.log(`📧 Email:    ${adminEmail}`);
-    console.log(`🔑 Password: ${plainTextPassword}`);
+    console.log(`📧 Email:    ${email}`);
+    if (!process.env.SEED_ADMIN_PASSWORD) console.log(`🔑 Password: ${password}   (shown once — store it safely)`);
     console.log('----------------------------------------------------');
-    console.log('Make sure to change this password in production!');
-
   } catch (error) {
-    console.error('❌ Error seeding Super Admin:', error);
+    console.error('❌ Error seeding Super Admin:', error.message);
+    process.exitCode = 1;
   } finally {
-    // 5. Disconnect from the database and close the script
     await mongoose.disconnect();
-    process.exit();
   }
 };
 
-// Run the function
 seedSuperAdmin();

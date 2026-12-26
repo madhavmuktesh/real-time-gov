@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 
 const officeSchema = new mongoose.Schema({
   // 1. Basic Office Information
-  officeName: { type: String, required: true },
+  officeName: { type: String, required: true, trim: true, maxlength: 150 },
   departmentMinistry: { type: String, required: true },
   officeType: { type: String, required: true }, // e.g., Municipal, Revenue
   officeDescription: { type: String },
@@ -39,7 +39,7 @@ const officeSchema = new mongoose.Schema({
   timings: {
     workingHours: { type: String, default: "09:00 AM - 05:00 PM" },
     lunchBreakTiming: { type: String, default: "01:00 PM - 02:00 PM" },
-    weeklyHolidays: [{ type: String, default: ["Sunday", "Second Saturday"] }],
+    weeklyHolidays: { type: [String], default: ["Sunday", "Second Saturday"] },
     publicHolidaysInfo: { type: String } // Can be a URL or text reference
   }
 }, { timestamps: true });
@@ -51,5 +51,8 @@ officeSchema.index({
   'location.mandal': 1, 
   'location.village': 1 
 });
+
+// Free-text search for citizens (office name, department, place names)
+officeSchema.index({ officeName: 1 });
 
 module.exports = mongoose.model('Office', officeSchema);

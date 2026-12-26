@@ -39,13 +39,14 @@ const AdminLogin = () => {
 
   return (
     <AuthShell
-      eyebrow="Admin console"
+      eyebrow="Administration"
+      formNo="GC-09"
       title="Restricted access"
-      subtitle="Authorized administrators only"
+      subtitle="Authorised administrators only. Every attempt is logged."
       icon={ShieldAlert}
       accent="rose"
       highlights={HIGHLIGHTS}
-      footer={<span className="text-xs text-slate-500">All sign-in attempts are rate limited and monitored.</span>}
+      footer={<span className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-500">Rate limited · Monitored · Session 8 h</span>}
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         <Alert type="error">{error}</Alert>

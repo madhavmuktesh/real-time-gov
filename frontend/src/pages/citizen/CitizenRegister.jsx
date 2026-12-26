@@ -38,7 +38,7 @@ const CitizenRegister = () => {
     try {
       const { data } = await api.post('/auth/register', { name: form.name.trim(), email: form.email.trim(), password: form.password });
       login(data.user, data.token);
-      toast.success(`Welcome to GovConnect, ${data.user.name.split(' ')[0]}!`);
+      toast.success(`Registered. Welcome to the register, ${data.user.name.split(' ')[0]}.`);
       navigate('/dashboard', { replace: true });
     } catch (err) {
       setError(getErrorMessage(err));
@@ -48,15 +48,16 @@ const CitizenRegister = () => {
 
   return (
     <AuthShell
-      eyebrow="Citizen portal"
-      title="Create your account"
-      subtitle="Free forever. Takes less than a minute."
+      eyebrow="Citizen desk"
+      formNo="GC-01A"
+      title="Citizen registration"
+      subtitle="Free of charge. Your details are kept private."
       icon={UserPlus}
       highlights={HIGHLIGHTS}
       footer={
         <>
           Already have an account?{' '}
-          <Link to="/citizen/login" className="font-semibold text-brand-700 hover:text-brand-800">
+          <Link to="/citizen/login" className="font-semibold text-forest-700 underline decoration-crop-400 decoration-2 underline-offset-4 hover:text-forest-900">
             Sign in
           </Link>
         </>
@@ -88,7 +89,7 @@ const CitizenRegister = () => {
           error={mismatch ? 'Passwords do not match.' : undefined}
         />
         <Button type="submit" block size="lg" loading={loading} icon={UserPlus}>
-          {loading ? 'Creating account…' : 'Create account'}
+          {loading ? 'Registering…' : 'Submit registration'}
         </Button>
       </form>
     </AuthShell>

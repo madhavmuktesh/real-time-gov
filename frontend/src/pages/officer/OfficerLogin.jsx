@@ -40,15 +40,16 @@ const OfficerLogin = () => {
 
   return (
     <AuthShell
-      eyebrow="Officer portal"
-      title="Officer sign in"
-      subtitle="Secure access for government employees"
+      eyebrow="Officer desk"
+      formNo="GC-02"
+      title="Officer sign-in"
+      subtitle="For serving government employees only."
       icon={BadgeCheck}
       accent="teal"
       highlights={HIGHLIGHTS}
       footer={
         <span className="inline-flex items-start gap-2 text-left">
-          <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent-700" />
+          <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-crop-700" />
           <span>First time here? Use the activation link in the invitation email from your administrator to set your password.</span>
         </span>
       }
@@ -76,7 +77,7 @@ const OfficerLogin = () => {
           autoFocus={Boolean(location.state?.employeeId)}
         />
         <Button type="submit" variant="success" block size="lg" loading={loading} icon={LogIn}>
-          {loading ? 'Verifying…' : 'Sign in securely'}
+          {loading ? 'Verifying…' : 'Sign in to duty desk'}
         </Button>
       </form>
     </AuthShell>

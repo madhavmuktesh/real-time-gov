@@ -1,30 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Camera,
-  RefreshCcw,
-  MapPin,
-  Clock,
-  LogIn,
-  LogOut,
-  Briefcase,
-  Navigation,
-  Coffee,
-  Send,
-  Building2,
-  IdCard,
-  Layers,
-  ShieldCheck,
-  CircleCheck,
-  Timer,
-  MessageSquareText,
-} from 'lucide-react';
+import { Camera, RefreshCcw, MapPin, Clock, LogIn, LogOut, Briefcase, Navigation, Coffee, Send, Timer, ShieldCheck, PenLine } from 'lucide-react';
 import api, { getErrorMessage } from '../../services/api';
 import { formatDuration, formatTime, greeting, toLocalInputValue, statusMeta } from '../../lib/format';
-import { Card, Alert, PageLoader, StatusBadge, Badge } from '../../components/ui/Feedback';
+import { Card, Alert, PageLoader } from '../../components/ui/Feedback';
 import { Input, Textarea } from '../../components/ui/Field';
 import Button from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/Modal';
 import { useToast } from '../../components/ui/Toast';
+import { Stamp, Perforation } from '../../components/ui/Classic';
 
 /* ---------- helpers ---------- */
 
@@ -83,31 +66,52 @@ const useNow = (interval = 1000) => {
   return now;
 };
 
+const dateline = () => new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
 const STATUS_OPTIONS = [
-  { value: 'Working', icon: Briefcase, hint: 'At my desk' },
-  { value: 'Field Duty', icon: Navigation, hint: 'Out on official work' },
-  { value: 'On Break', icon: Coffee, hint: 'Back shortly' },
+  { value: 'Working', icon: Briefcase, hint: 'At my desk', tone: 'forest' },
+  { value: 'Field Duty', icon: Navigation, hint: 'Out on official work', tone: 'brass' },
+  { value: 'On Break', icon: Coffee, hint: 'Back shortly', tone: 'ink' },
 ];
 
-/* ---------- step wrapper ---------- */
+const INKED = {
+  forest: 'border-forest-700 text-forest-800 bg-forest-50',
+  brass: 'border-brass-600 text-brass-800 bg-brass-50',
+  ink: 'border-steel-600 text-steel-700 bg-steel-50',
+};
 
-const Step = ({ n, title, done, children }) => (
-  <div className="relative pl-12">
-    <span
-      className={`absolute left-0 top-0 flex h-8 w-8 items-center justify-center rounded-full border text-sm font-bold ${
-        done ? 'border-emerald-300 bg-emerald-100 text-emerald-700' : 'border-slate-300 bg-slate-50 text-slate-600'
-      }`}
-    >
-      {done ? <CircleCheck className="h-4 w-4" /> : n}
-    </span>
-    <h3 className="mb-3 pt-1 font-semibold text-slate-900">{title}</h3>
+/* ---------- form section ---------- */
+
+const Section = ({ letter, title, done, children }) => (
+  <section className="border-t border-ink-900/10 pt-5">
+    <header className="mb-4 flex items-center gap-3">
+      <span
+        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-mono text-xs font-semibold ${
+          done ? 'border-forest-700 bg-forest-700 text-paper-50' : 'border-ink-900/25 text-ink-600'
+        }`}
+      >
+        {letter}
+      </span>
+      <h3 className="text-[12px] font-bold uppercase tracking-[0.18em] text-ink-700">{title}</h3>
+      {done && <span className="ml-auto font-mono text-[11px] font-semibold uppercase tracking-wider text-forest-700">Complete</span>}
+    </header>
+    {children}
+  </section>
+);
+
+/** Passport-photo frame with corner registration marks. */
+const PhotoFrame = ({ children }) => (
+  <div className="relative w-full max-w-[300px] p-2">
+    {['left-0 top-0 border-l-2 border-t-2', 'right-0 top-0 border-r-2 border-t-2', 'bottom-0 left-0 border-b-2 border-l-2', 'bottom-0 right-0 border-b-2 border-r-2'].map((c) => (
+      <span key={c} className={`pointer-events-none absolute h-5 w-5 border-forest-700 ${c}`} aria-hidden />
+    ))}
     {children}
   </div>
 );
 
-/* ---------- check-in wizard ---------- */
+/* ---------- check-in form (Form D-1) ---------- */
 
-const CheckInWizard = ({ office, radius, onCheckedIn }) => {
+const CheckInForm = ({ office, radius, onCheckedIn }) => {
   const toast = useToast();
   const videoRef = useRef(null);
   const streamRef = useRef(null);
@@ -186,17 +190,17 @@ const CheckInWizard = ({ office, radius, onCheckedIn }) => {
 
   const submit = async () => {
     setError(null);
-    if (!photo) return setError('Take a selfie first.');
+    if (!photo) return setError('Section A: take your photograph first.');
     const end = new Date(shiftEnd);
     if (Number.isNaN(end.getTime()) || end.getTime() < Date.now() + 5 * 60 * 1000) {
-      return setError('Shift end must be at least a few minutes from now.');
+      return setError('Section B: shift end must be at least a few minutes from now.');
     }
 
     setSubmitting(true);
     try {
-      setPhase('Getting your location…');
+      setPhase('Reading your location…');
       const coords = await getPosition();
-      setPhase('Verifying check-in…');
+      setPhase('Verifying with the register…');
       const { data } = await api.post('/officers/check-in', {
         lat: coords.latitude,
         lng: coords.longitude,
@@ -205,7 +209,7 @@ const CheckInWizard = ({ office, radius, onCheckedIn }) => {
         checkInPhotoUrl: photo,
         initialComment: note.trim() || undefined,
       });
-      toast.success(data.message || 'Checked in.');
+      toast.success(data.message || 'Signed in for duty.');
       onCheckedIn(data.log);
     } catch (err) {
       setError(getErrorMessage(err));
@@ -216,56 +220,60 @@ const CheckInWizard = ({ office, radius, onCheckedIn }) => {
   };
 
   return (
-    <Card className="relative overflow-hidden p-6 sm:p-8">
-      <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-accent-100 blur-3xl" />
-      <div className="relative mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900">Start your shift</h2>
-          <p className="mt-1 text-sm text-slate-500">Three quick steps — selfie, shift time, and location check.</p>
-        </div>
-        <Badge tone="slate">Not checked in</Badge>
+    <div className="overflow-hidden rounded-xl border border-ink-900/15 bg-paper-50 shadow-card">
+      <div className="flex items-center justify-between gap-3 border-b border-ink-900/10 bg-paper-200/60 px-5 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-600 sm:px-8">
+        <span>Form D-1 · Daily attendance</span>
+        <span className="hidden sm:inline">Not yet signed</span>
       </div>
 
-      <div className="relative space-y-8">
-        <Step n={1} title="Take a selfie" done={Boolean(photo)}>
+      <div className="space-y-6 px-5 pb-7 pt-6 sm:px-8">
+        <div className="border-b-[3px] border-double border-ink-900/20 pb-5">
+          <h2 className="serif-title text-2xl sm:text-[28px]">Sign in for duty</h2>
+          <p className="mt-1 text-sm text-ink-600">Complete all three sections. Your entry is recorded with time, photograph and location.</p>
+        </div>
+
+        <Section letter="A" title="Photograph" done={Boolean(photo)}>
           <Alert type="warning" className="mb-3">
             {cameraError}
           </Alert>
-          {photo ? (
-            <div className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-slate-200">
-              <img src={photo} alt="Your check-in selfie" className="aspect-[4/3] w-full object-cover" />
-              <Button size="sm" variant="secondary" icon={RefreshCcw} onClick={retake} className="absolute right-3 top-3 bg-white/85 backdrop-blur">
-                Retake
-              </Button>
-            </div>
-          ) : cameraOn ? (
-            <div className="w-full max-w-sm">
-              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-black">
-                <video ref={videoRef} autoPlay playsInline muted className="aspect-[4/3] w-full -scale-x-100 object-cover" />
-              </div>
-              <div className="mt-3 flex gap-2">
-                <Button icon={Camera} onClick={capture} className="flex-1">
-                  Capture
-                </Button>
-                <Button variant="ghost" onClick={stopCamera}>
-                  Cancel
+          <PhotoFrame>
+            {photo ? (
+              <div className="relative overflow-hidden rounded-sm border border-ink-900/15 bg-paper-200">
+                <img src={photo} alt="Your attendance photograph" className="aspect-[4/5] w-full object-cover" />
+                <Button size="sm" variant="secondary" icon={RefreshCcw} onClick={retake} className="absolute bottom-2 right-2">
+                  Retake
                 </Button>
               </div>
-            </div>
-          ) : (
-            <button
-              onClick={startCamera}
-              className="flex aspect-[4/3] w-full max-w-sm flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 text-slate-500 transition hover:border-brand-300 hover:bg-brand-50 hover:text-slate-900"
-            >
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-gradient shadow-glow">
-                <Camera className="h-6 w-6 text-white" />
-              </span>
-              <span className="font-semibold">Open camera</span>
-            </button>
-          )}
-        </Step>
+            ) : cameraOn ? (
+              <div>
+                <div className="overflow-hidden rounded-sm border border-ink-900/15 bg-ink-950">
+                  <video ref={videoRef} autoPlay playsInline muted className="aspect-[4/5] w-full -scale-x-100 object-cover" />
+                </div>
+                <div className="mt-3 flex gap-2">
+                  <Button icon={Camera} onClick={capture} className="flex-1">
+                    Capture
+                  </Button>
+                  <Button variant="ghost" onClick={stopCamera}>
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <button
+                onClick={startCamera}
+                className="flex aspect-[4/5] w-full flex-col items-center justify-center gap-3 rounded-sm border border-dashed border-ink-900/25 bg-paper-100 text-ink-600 transition hover:border-forest-600 hover:bg-forest-50 hover:text-forest-800"
+              >
+                <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-forest-700 text-forest-700">
+                  <Camera className="h-6 w-6" />
+                </span>
+                <span className="text-[12px] font-bold uppercase tracking-[0.16em]">Affix photograph</span>
+                <span className="px-6 text-center text-xs text-ink-500">Opens your front camera</span>
+              </button>
+            )}
+          </PhotoFrame>
+        </Section>
 
-        <Step n={2} title="Confirm your shift" done={Boolean(shiftEnd)}>
+        <Section letter="B" title="Hours of duty" done={Boolean(shiftEnd)}>
           <div className="grid max-w-xl gap-4 sm:grid-cols-2">
             <Input
               type="datetime-local"
@@ -275,31 +283,35 @@ const CheckInWizard = ({ office, radius, onCheckedIn }) => {
               min={minShiftEnd}
               onChange={(e) => setShiftEnd(e.target.value)}
               required
-              hint="You'll be checked out automatically at this time."
+              hint="You'll be signed out automatically at this time."
             />
-            <Input label="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="e.g. Public grievance day" />
+            <Input label="Remarks (optional)" icon={PenLine} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="e.g. Grievance day" />
           </div>
-        </Step>
+        </Section>
 
-        <Step n={3} title="Verify location & check in" done={false}>
-          <p className="mb-4 flex items-center gap-2 text-sm text-slate-500">
-            <MapPin className="h-4 w-4 text-accent-700" /> You must be within {radius} m of {office?.officeName || 'your office'}.
+        <Section letter="C" title="Location verification" done={false}>
+          <p className="mb-4 flex items-start gap-2 text-sm text-ink-600">
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-crop-700" />
+            <span>
+              Your device location is checked against the register. You must be within <strong className="font-mono text-ink-900">{radius} m</strong> of{' '}
+              {office?.officeName || 'your office'}.
+            </span>
           </p>
           <Alert type="error" className="mb-4">
             {error}
           </Alert>
-          <Button variant="success" size="lg" icon={LogIn} loading={submitting} disabled={!photo} onClick={submit}>
-            {submitting ? phase || 'Checking in…' : 'Check in now'}
+          <Button size="lg" icon={LogIn} loading={submitting} disabled={!photo} onClick={submit} className="w-full sm:w-auto">
+            {submitting ? phase || 'Signing in…' : 'Sign in for duty'}
           </Button>
-        </Step>
+        </Section>
       </div>
-    </Card>
+    </div>
   );
 };
 
-/* ---------- active shift ---------- */
+/* ---------- duty card ---------- */
 
-const ActiveShift = ({ log, status, statusNote: initialNote, onStatusChange, onLogChange, onCheckedOut }) => {
+const DutyCard = ({ profile, log, status, statusNote: initialNote, onStatusChange, onLogChange, onCheckedOut }) => {
   const toast = useToast();
   const now = useNow(1000);
   const [selected, setSelected] = useState(status);
@@ -315,7 +327,7 @@ const ActiveShift = ({ log, status, statusNote: initialNote, onStatusChange, onL
   const end = new Date(log.expectedCheckOut).getTime();
   const progress = Math.min(100, Math.max(0, ((now - start) / (end - start)) * 100));
   const elapsedSec = Math.max(0, Math.floor((now - start) / 1000));
-  const clock = [Math.floor(elapsedSec / 3600), Math.floor((elapsedSec % 3600) / 60), elapsedSec % 60].map((n) => String(n).padStart(2, '0')).join(':');
+  const [hh, mm, ss] = [Math.floor(elapsedSec / 3600), Math.floor((elapsedSec % 3600) / 60), elapsedSec % 60].map((n) => String(n).padStart(2, '0'));
 
   const trail = (log.comments || '').split(' | ').filter(Boolean).reverse();
 
@@ -346,7 +358,7 @@ const ActiveShift = ({ log, status, statusNote: initialNote, onStatusChange, onL
     try {
       await send({ newStatus: status, statusNote: initialNote || '', updateComment: update.trim() });
       setUpdate('');
-      toast.success('Work update added.');
+      toast.success('Entry added to the day book.');
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {
@@ -358,7 +370,7 @@ const ActiveShift = ({ log, status, statusNote: initialNote, onStatusChange, onL
     setCheckingOut(true);
     try {
       const { data } = await api.post('/officers/check-out', { closingComment: closingNote.trim() || undefined });
-      toast.success(data.message || 'Checked out.');
+      toast.success(data.message || 'Signed out.');
       setConfirmOpen(false);
       onCheckedOut();
     } catch (err) {
@@ -372,73 +384,104 @@ const ActiveShift = ({ log, status, statusNote: initialNote, onStatusChange, onL
 
   return (
     <div className="space-y-6">
-      {/* Shift timer */}
-      <Card className="relative overflow-hidden p-6 sm:p-8">
-        <div className="pointer-events-none absolute -left-20 -top-24 h-64 w-64 rounded-full bg-emerald-100 blur-3xl" />
-        <div className="relative flex flex-wrap items-start justify-between gap-6">
-          <div>
-            <div className="flex items-center gap-2">
-              <StatusBadge status={status} />
-              {log.checkInLocation?.distanceMeters !== undefined && <Badge tone="teal">{log.checkInLocation.distanceMeters} m from office</Badge>}
-            </div>
-            <p className="mt-5 text-sm font-medium text-slate-500">Time on shift</p>
-            <p className="mt-1 font-mono text-5xl font-semibold tracking-tight text-slate-900 tabular-nums sm:text-6xl">{clock}</p>
+      {/* The card */}
+      <article className="relative overflow-hidden rounded-xl border border-ink-900/15 bg-paper-50 shadow-[0_1px_0_rgba(29,29,25,.06),0_24px_48px_-36px_rgba(29,29,25,.5)]">
+        <header className="flex flex-wrap items-end justify-between gap-3 bg-forest-800 px-5 py-4 text-paper-100 sm:px-8">
+          <div className="min-w-0">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-brass-300">Duty card · {new Date(log.checkInTime).toLocaleDateString('en-IN')}</p>
+            <h2 className="mt-1 truncate font-serif text-2xl font-semibold">{profile?.name}</h2>
           </div>
-          <div className="grid grid-cols-2 gap-6 text-sm">
-            <div>
-              <p className="text-slate-500">Checked in</p>
-              <p className="mt-1 text-lg font-bold text-slate-900">{formatTime(log.checkInTime)}</p>
-            </div>
-            <div>
-              <p className="text-slate-500">Shift ends</p>
-              <p className="mt-1 text-lg font-bold text-slate-900">{formatTime(log.expectedCheckOut)}</p>
-            </div>
+          <div className="font-mono text-xs text-paper-100/75 sm:text-right">
+            <p className="font-semibold text-paper-100">{profile?.employeeId}</p>
+            <p className="max-w-[200px] truncate">{profile?.office?.officeName}</p>
+          </div>
+        </header>
+
+        <div className="relative grid gap-6 px-5 pb-2 pt-6 sm:grid-cols-[1fr_auto] sm:px-8">
+          <div>
+            <p className="eyebrow">Time on duty</p>
+            <p className="mt-2 font-mono text-5xl font-semibold tracking-tight text-ink-900 tabular sm:text-6xl">
+              {hh}
+              <span className="text-ink-300">:</span>
+              {mm}
+              <span className="text-2xl text-ink-400 sm:text-3xl">:{ss}</span>
+            </p>
+          </div>
+          <div className="flex items-start sm:justify-end">
+            <Stamp tone="forest" className="!px-4 !py-2 text-base">
+              <span className="flex flex-col items-center leading-tight">
+                <span>On duty</span>
+                <span className="text-[11px] tracking-[0.12em]">{formatTime(log.checkInTime)}</span>
+              </span>
+            </Stamp>
           </div>
         </div>
-        <div className="relative mt-6">
-          <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-            <div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-accent-400 transition-all duration-1000" style={{ width: `${progress}%` }} />
+
+        <div className="px-5 sm:px-8">
+          {/* Ruled progress line, ticked every hour-ish */}
+          <div className="relative mt-4 h-3 border-x border-ink-900/30">
+            <div className="absolute inset-x-0 top-1/2 h-px bg-ink-900/20" />
+            <div className="absolute left-0 top-1/2 h-[3px] -translate-y-1/2 bg-crop-500 transition-all duration-1000" style={{ width: `${progress}%` }} />
+            {[25, 50, 75].map((t) => (
+              <span key={t} className="absolute top-0 h-full w-px bg-ink-900/20" style={{ left: `${t}%` }} />
+            ))}
           </div>
-          <div className="mt-2 flex justify-between text-xs text-slate-500">
+          <div className="mt-2 flex justify-between font-mono text-[11px] text-ink-500">
             <span>{Math.round(progress)}% of shift</span>
             <span>{now < end ? `${formatDuration(now, end)} remaining` : 'Shift time reached'}</span>
           </div>
         </div>
-        <div className="relative mt-6 flex justify-end">
-          <Button variant="danger" icon={LogOut} onClick={() => setConfirmOpen(true)}>
-            Check out
-          </Button>
+
+        <Perforation className="mt-5" />
+
+        <div className="grid grid-cols-2 gap-4 px-5 pb-6 sm:grid-cols-[1fr_1fr_auto] sm:items-end sm:px-8">
+          <div>
+            <p className="label !mb-1">Checked in</p>
+            <p className="font-mono text-lg font-semibold text-ink-900">{formatTime(log.checkInTime)}</p>
+          </div>
+          <div>
+            <p className="label !mb-1">Shift ends</p>
+            <p className="font-mono text-lg font-semibold text-ink-900">{formatTime(log.expectedCheckOut)}</p>
+          </div>
+          <div className="col-span-2 flex flex-wrap items-center gap-3 sm:col-span-1 sm:justify-end">
+            {log.checkInLocation?.distanceMeters !== undefined && (
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-500">{log.checkInLocation.distanceMeters} m from office</span>
+            )}
+            <Button variant="danger" icon={LogOut} onClick={() => setConfirmOpen(true)}>
+              Sign out
+            </Button>
+          </div>
         </div>
-      </Card>
+      </article>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Live status */}
-        <Card className="p-6">
-          <h2 className="font-bold text-slate-900">Live status</h2>
-          <p className="mt-1 text-sm text-slate-500">Citizens see this instantly on the public roster.</p>
+        {/* Live status — rubber stamps */}
+        <Card className="p-5 sm:p-6">
+          <p className="eyebrow">Public notice</p>
+          <h2 className="serif-title mt-1 text-xl">Live status</h2>
+          <p className="mt-1 text-sm text-ink-600">Citizens see this instantly on the office board.</p>
           <div className="mt-5 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Status">
-            {STATUS_OPTIONS.map(({ value, icon: Icon, hint }) => {
+            {STATUS_OPTIONS.map(({ value, icon: Icon, hint, tone }) => {
               const active = selected === value;
-              const meta = statusMeta(value);
               return (
                 <button
                   key={value}
                   role="radio"
                   aria-checked={active}
                   onClick={() => setSelected(value)}
-                  className={`flex flex-col items-center gap-2 rounded-xl border px-2 py-4 text-center transition ${
-                    active ? `${meta.chip} ring-2 ring-slate-200` : 'border-slate-200 bg-slate-50 text-slate-500 hover:border-slate-300 hover:text-slate-800'
+                  className={`flex min-h-[92px] flex-col items-center justify-center gap-1.5 rounded-md border-[3px] px-1.5 py-3 text-center transition ${
+                    active ? `border-double ${INKED[tone]} -rotate-[2deg]` : 'border-dashed border-ink-900/15 bg-paper-50 text-ink-500 hover:border-ink-900/30 hover:text-ink-800'
                   }`}
                 >
                   <Icon className="h-5 w-5" />
-                  <span className="text-sm font-semibold">{meta.label}</span>
-                  <span className="hidden text-[11px] opacity-70 sm:block">{hint}</span>
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em]">{statusMeta(value).label}</span>
+                  <span className="hidden text-[10px] opacity-70 sm:block">{hint}</span>
                 </button>
               );
             })}
           </div>
           <Input
-            className="mt-4"
+            className="mt-5"
             label="Public note (optional)"
             value={statusNote}
             onChange={(e) => setStatusNote(e.target.value)}
@@ -447,30 +490,32 @@ const ActiveShift = ({ log, status, statusNote: initialNote, onStatusChange, onL
             hint={`${statusNote.length}/140`}
           />
           <Button className="mt-4" icon={Send} loading={savingStatus} disabled={!statusDirty} onClick={saveStatus}>
-            Update status
+            Post status
           </Button>
         </Card>
 
-        {/* Activity log */}
-        <Card className="flex flex-col p-6">
-          <h2 className="font-bold text-slate-900">Today&apos;s activity</h2>
-          <p className="mt-1 text-sm text-slate-500">Private work log, visible to your administrators.</p>
+        {/* Day book */}
+        <Card className="flex flex-col p-5 sm:p-6">
+          <p className="eyebrow">Day book</p>
+          <h2 className="serif-title mt-1 text-xl">Today&apos;s entries</h2>
+          <p className="mt-1 text-sm text-ink-600">Private work log, visible to your administrators.</p>
           <form onSubmit={saveUpdate} className="mt-5 space-y-3">
-            <Textarea value={update} onChange={(e) => setUpdate(e.target.value)} maxLength={500} rows={2} placeholder="Add a work update…" aria-label="Work update" />
-            <Button type="submit" variant="secondary" size="sm" icon={MessageSquareText} loading={savingUpdate} disabled={!update.trim()}>
-              Add update
+            <Textarea value={update} onChange={(e) => setUpdate(e.target.value)} maxLength={500} rows={2} placeholder="Write an entry…" aria-label="Work update" />
+            <Button type="submit" variant="secondary" size="sm" icon={PenLine} loading={savingUpdate} disabled={!update.trim()}>
+              Add entry
             </Button>
           </form>
-          <ol className="mt-5 max-h-64 space-y-3 overflow-y-auto border-l border-slate-200 pl-4">
+          <ol className="mt-5 border-t-2 border-forest-700/25">
             {trail.map((entry, i) => {
               const idx = entry.indexOf(': ');
               const label = idx > 0 ? entry.slice(0, idx) : '';
               const text = idx > 0 ? entry.slice(idx + 2) : entry;
               return (
-                <li key={`${i}-${entry}`} className="relative">
-                  <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-brand-400" />
-                  {label && <p className="text-xs font-semibold text-brand-700">{label}</p>}
-                  <p className="text-sm text-slate-600">{text}</p>
+                <li key={`${i}-${entry}`} className="grid min-h-10 grid-cols-[minmax(0,110px)_1fr] items-baseline gap-3 border-b border-forest-700/10 py-2.5 text-sm">
+                  <span className="truncate font-mono text-[11px] font-semibold uppercase tracking-wide text-crop-700" title={label}>
+                    {label || '—'}
+                  </span>
+                  <span className="min-w-0 break-words text-ink-700">{text}</span>
                 </li>
               );
             })}
@@ -484,11 +529,11 @@ const ActiveShift = ({ log, status, statusNote: initialNote, onStatusChange, onL
         onConfirm={checkOut}
         loading={checkingOut}
         danger={false}
-        title="End your shift?"
-        confirmLabel="Check out"
+        title="Sign out for the day?"
+        confirmLabel="Sign out"
         description={
           <>
-            You have worked <strong className="text-slate-900">{formatDuration(log.checkInTime, now)}</strong> today. Your status will switch to Off Duty.
+            You have been on duty for <strong className="font-mono text-ink-900">{formatDuration(log.checkInTime, now)}</strong>. Your status will switch to Off Duty.
           </>
         }
       >
@@ -498,7 +543,7 @@ const ActiveShift = ({ log, status, statusNote: initialNote, onStatusChange, onL
           maxLength={500}
           rows={2}
           className="field resize-none"
-          placeholder="Closing note (optional)"
+          placeholder="Closing remarks (optional)"
           aria-label="Closing note"
         />
       </ConfirmDialog>
@@ -507,6 +552,13 @@ const ActiveShift = ({ log, status, statusNote: initialNote, onStatusChange, onL
 };
 
 /* ---------- page ---------- */
+
+const Particular = ({ label, value, mono }) => (
+  <div className="flex items-baseline gap-3 border-b border-dotted border-ink-900/20 py-2.5 last:border-0">
+    <dt className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-500">{label}</dt>
+    <dd className={`ml-auto min-w-0 truncate text-right font-semibold text-ink-900 ${mono ? 'font-mono text-sm' : ''}`}>{value || '—'}</dd>
+  </div>
+);
 
 const OfficerDashboard = () => {
   const [profile, setProfile] = useState(null);
@@ -536,11 +588,11 @@ const OfficerDashboard = () => {
     load();
   };
 
-  if (loading) return <PageLoader label="Loading your workspace…" />;
+  if (loading) return <PageLoader label="Opening the duty register…" />;
   if (error)
     return (
       <Card className="mx-auto max-w-lg space-y-4 p-6">
-        <Alert type="error" title="Couldn't load your dashboard">
+        <Alert type="error" title="Couldn't load your duty register">
           {error}
         </Alert>
         <Button variant="secondary" icon={RefreshCcw} onClick={retry}>
@@ -550,22 +602,28 @@ const OfficerDashboard = () => {
     );
 
   const office = profile?.office;
+  const radius = profile?.geofenceRadiusMeters || 100;
 
   return (
     <div className="space-y-8">
-      <header className="animate-fade-up">
-        <p className="text-sm font-semibold text-brand-700">{greeting()},</p>
-        <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">{profile?.name}</h1>
-        <p className="mt-2 flex items-center gap-2 text-slate-500">
-          <Building2 className="h-4 w-4" /> {office?.officeName || 'No office assigned'}
+      <header className="animate-fade-up border-b-[3px] border-double border-ink-900/20 pb-6">
+        <p className="eyebrow">Duty register</p>
+        <h1 className="serif-title mt-2 text-3xl sm:text-5xl">
+          {greeting()}, <em className="font-normal italic text-forest-700">{profile?.name?.split(' ')[0]}</em>
+        </h1>
+        <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-600">
+          <span className="font-semibold text-ink-800">{office?.officeName || 'No office assigned'}</span>
+          <span className="text-ink-300">·</span>
+          <span className="font-serif italic">{dateline()}</span>
         </p>
       </header>
 
       <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
         <div className="min-w-0">
           {log ? (
-            <ActiveShift
+            <DutyCard
               key={log._id}
+              profile={profile}
               log={log}
               status={profile.currentStatus === 'Inactive' ? 'Working' : profile.currentStatus}
               statusNote={profile.statusNote}
@@ -577,9 +635,9 @@ const OfficerDashboard = () => {
               }}
             />
           ) : (
-            <CheckInWizard
+            <CheckInForm
               office={office}
-              radius={profile?.geofenceRadiusMeters || 100}
+              radius={radius}
               onCheckedIn={(newLog) => {
                 setLog(newLog);
                 setProfile((p) => ({ ...p, currentStatus: 'Working', statusNote: '' }));
@@ -590,38 +648,31 @@ const OfficerDashboard = () => {
 
         <aside className="space-y-6">
           <Card className="p-5">
-            <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-slate-500">Your details</h2>
-            <dl className="space-y-3 text-sm">
-              {[
-                [IdCard, 'Employee ID', profile?.employeeId],
-                [Briefcase, 'Designation', profile?.designation],
-                [Layers, 'Department', profile?.department],
-              ].map(([Icon, label, value]) => (
-                <div key={label} className="flex items-center gap-3">
-                  <Icon className="h-4 w-4 shrink-0 text-slate-500" />
-                  <dt className="text-slate-500">{label}</dt>
-                  <dd className="ml-auto truncate font-semibold text-slate-900">{value || '—'}</dd>
-                </div>
-              ))}
+            <p className="eyebrow">Register entry</p>
+            <h2 className="serif-title mt-1 text-lg">Particulars</h2>
+            <dl className="mt-3">
+              <Particular label="Employee ID" value={profile?.employeeId} mono />
+              <Particular label="Designation" value={profile?.designation} />
+              <Particular label="Department" value={profile?.department} />
             </dl>
           </Card>
 
           {office && (
             <Card className="p-5">
-              <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-slate-500">Your office</h2>
-              <p className="font-semibold text-slate-900">{office.officeName}</p>
-              <div className="mt-3 space-y-2.5 text-sm text-slate-500">
+              <p className="eyebrow">Posted at</p>
+              <h2 className="serif-title mt-1 text-lg">{office.officeName}</h2>
+              <div className="mt-3 space-y-2.5 text-sm text-ink-600">
                 <p className="flex gap-2.5">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-ink-400" />
                   {office.contact?.officeAddress}
                 </p>
                 <p className="flex gap-2.5">
-                  <Timer className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
-                  {office.timings?.workingHours}
+                  <Timer className="mt-0.5 h-4 w-4 shrink-0 text-ink-400" />
+                  <span className="font-mono text-[13px]">{office.timings?.workingHours}</span>
                 </p>
-                <p className="flex gap-2.5">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
-                  You must be within {profile?.geofenceRadiusMeters || 100} m of the office to check in.
+                <p className="flex gap-2.5 border-t border-ink-900/10 pt-2.5">
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-forest-700" />
+                  Sign-in is accepted only within {radius} m of this office.
                 </p>
               </div>
             </Card>

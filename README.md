@@ -25,6 +25,10 @@ GovConnect shows citizens **which government officers are available right now**,
 - Dashboard: live workforce breakdown, today's check-ins, pending invites
 - Attendance log with selfie viewer and CSV export (CSV-injection safe)
 
+## Design
+
+The interface follows a classic **"Civic Register"** style instead of a generic web-app look: forest and crop green on warm paper, Fraunces serif headings with Public Sans body text, an official seal, split-flap departure boards for live officer status, rubber-stamp marks, duty cards, muster rolls and ledger tables. Every page is built mobile-first.
+
 ## Security
 
 | Area | Protection |

@@ -39,16 +39,17 @@ const CitizenLogin = () => {
 
   return (
     <AuthShell
-      eyebrow="Citizen portal"
-      title="Welcome back"
-      subtitle="Sign in to see your local offices live"
+      eyebrow="Citizen desk"
+      formNo="GC-01"
+      title="Citizen sign-in"
+      subtitle="Enter your registered email to open the live register."
       icon={Users}
       highlights={CITIZEN_HIGHLIGHTS}
       footer={
         <>
           New to GovConnect?{' '}
-          <Link to="/citizen/register" className="font-semibold text-brand-700 hover:text-brand-800">
-            Create a free account
+          <Link to="/citizen/register" className="font-semibold text-forest-700 underline decoration-crop-400 decoration-2 underline-offset-4 hover:text-forest-900">
+            Register as a citizen
           </Link>
         </>
       }
@@ -69,7 +70,7 @@ const CitizenLogin = () => {
         />
         <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
         <Button type="submit" block size="lg" loading={loading} icon={LogIn}>
-          {loading ? 'Signing in…' : 'Sign in'}
+          {loading ? 'Verifying…' : 'Sign in'}
         </Button>
       </form>
     </AuthShell>

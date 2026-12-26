@@ -3,7 +3,8 @@ import { Navigate, useOutletContext } from 'react-router-dom';
 import { ShieldCheck, ShieldPlus, Trash2, Wand2, Mail, Building2, Copy, Check } from 'lucide-react';
 import api, { getErrorMessage } from '../../services/api';
 import { timeAgo, formatDate } from '../../lib/format';
-import { Card, Alert, Avatar, Badge, Skeleton, EmptyState } from '../../components/ui/Feedback';
+import { Card, Alert, Skeleton, EmptyState } from '../../components/ui/Feedback';
+import { Masthead, Plaque } from './Ledger';
 import { Input, Select, PasswordInput } from '../../components/ui/Field';
 import { Modal, ConfirmDialog } from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
@@ -122,15 +123,16 @@ const AdminsPage = () => {
 
   return (
     <div className="animate-fade-up space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Administrators</h1>
-          <p className="mt-1.5 text-slate-500">People who can manage offices, officers and attendance.</p>
-        </div>
-        <Button icon={ShieldPlus} onClick={openCreate}>
-          Create admin
-        </Button>
-      </div>
+      <Masthead
+        eyebrow="Register of administrators"
+        title="Administrators"
+        subtitle="Officials entrusted with managing offices, officers and the muster roll."
+        actions={
+          <Button icon={ShieldPlus} onClick={openCreate}>
+            Create admin
+          </Button>
+        }
+      />
 
       <Alert type="error">{error}</Alert>
 
@@ -145,33 +147,44 @@ const AdminsPage = () => {
           <EmptyState icon={ShieldCheck} title="No admins found" />
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          {admins.map((a) => {
+        <ol className="divide-y divide-ink-900/10 overflow-hidden rounded-xl border border-ink-900/12 bg-paper-50 shadow-card">
+          {admins.map((a, i) => {
             const isSelf = a.id === user?.id;
             return (
-              <Card key={a.id} className="flex items-center gap-4 p-4">
-                <Avatar name={a.name} size="h-12 w-12 text-sm" />
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate font-semibold text-slate-900">{a.name}</p>
-                    <Badge tone={a.role === 'super_admin' ? 'brand' : 'teal'}>{a.role === 'super_admin' ? 'Super' : 'Office'}</Badge>
-                    {isSelf && <Badge>You</Badge>}
+              <li key={a.id} className="flex items-start gap-3 p-4 transition hover:bg-paper-100 sm:items-center sm:gap-5 sm:px-6">
+                <span className="mt-1 w-8 shrink-0 font-mono text-[11px] text-ink-400 tabular sm:mt-0">{String(i + 1).padStart(3, '0')}</span>
+                <div className="min-w-0 flex-1 sm:grid sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] sm:items-center sm:gap-6">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate font-serif text-[17px] font-semibold text-ink-900">{a.name}</p>
+                      {isSelf && <span className="font-serif text-sm italic text-ink-500">(you)</span>}
+                    </div>
+                    <p className="truncate text-sm text-ink-500">{a.email}</p>
                   </div>
-                  <p className="truncate text-sm text-slate-500">{a.email}</p>
-                  <p className="mt-0.5 truncate text-xs text-slate-500">
-                    {a.officeName ? `${a.officeName} · ` : ''}
-                    {a.lastLoginAt ? `Last login ${timeAgo(a.lastLoginAt)}` : `Added ${formatDate(a.createdAt)}`}
-                  </p>
+                  <div className="mt-2 min-w-0 sm:mt-0">
+                    <Plaque tone={a.role === 'super_admin' ? 'brass' : 'forest'}>{a.role === 'super_admin' ? 'Super Administrator' : 'Office Administrator'}</Plaque>
+                    <p className="mt-1 truncate font-mono text-[11px] text-ink-500">
+                      {a.officeName ? `${a.officeName} · ` : ''}
+                      {a.lastLoginAt ? `Last seen ${timeAgo(a.lastLoginAt)}` : `Entered ${formatDate(a.createdAt)}`}
+                    </p>
+                  </div>
                 </div>
-                {!isSelf && (
-                  <button onClick={() => setDeleting(a)} className="rounded-lg p-2 text-slate-500 transition hover:bg-rose-50 hover:text-rose-800" aria-label={`Remove ${a.name}`} title="Remove">
+                {!isSelf ? (
+                  <button
+                    onClick={() => setDeleting(a)}
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-ink-500 transition hover:bg-vermilion-50 hover:text-vermilion-700"
+                    aria-label={`Remove ${a.name}`}
+                    title="Remove"
+                  >
                     <Trash2 className="h-4 w-4" />
                   </button>
+                ) : (
+                  <span className="w-10 shrink-0" aria-hidden />
                 )}
-              </Card>
+              </li>
             );
           })}
-        </div>
+        </ol>
       )}
 
       <Modal

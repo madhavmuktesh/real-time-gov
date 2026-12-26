@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
-import { Building2, PlusCircle, Search, Pencil, Trash2, MapPin, Clock, Users, Crosshair, TriangleAlert, Satellite } from 'lucide-react';
+import { Building2, PlusCircle, Search, Pencil, Trash2, Clock, Crosshair } from 'lucide-react';
 import api, { getErrorMessage } from '../../services/api';
-import { Card, Alert, Badge, EmptyState } from '../../components/ui/Feedback';
+import { Card, Alert, EmptyState } from '../../components/ui/Feedback';
+import { Stamp } from '../../components/ui/Classic';
+import { Masthead } from './Ledger';
 import { Input, Textarea } from '../../components/ui/Field';
 import { Modal, ConfirmDialog } from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
@@ -104,10 +106,14 @@ const toPayload = (f) => {
   };
 };
 
-const Section = ({ title, description, children }) => (
-  <fieldset className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
-    <legend className="px-2 text-sm font-bold text-slate-900">{title}</legend>
-    {description && <p className="-mt-1 mb-4 text-xs text-slate-500">{description}</p>}
+// Form sections are numbered like the parts of an official form
+const Section = ({ part, title, description, children }) => (
+  <fieldset className="rounded-lg border border-ink-900/15 bg-paper-100/60 p-4 sm:p-5">
+    <legend className="px-2">
+      <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-crop-700">Part {part}</span>
+      <span className="ml-2 font-serif text-base font-semibold text-ink-900">— {title}</span>
+    </legend>
+    {description && <p className="-mt-1 mb-4 font-serif text-sm italic text-ink-500">{description}</p>}
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{children}</div>
   </fieldset>
 );
@@ -221,17 +227,18 @@ const OfficesPage = () => {
 
   return (
     <div className="animate-fade-up space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">{isSuperAdmin ? 'Offices' : 'My Office'}</h1>
-          <p className="mt-1.5 text-slate-500">{isSuperAdmin ? 'Government offices citizens can find and track live.' : 'Keep your office details accurate for citizens.'}</p>
-        </div>
-        {isSuperAdmin && (
-          <Button icon={PlusCircle} onClick={openCreate}>
-            Add office
-          </Button>
-        )}
-      </div>
+      <Masthead
+        eyebrow="Register of offices"
+        title={isSuperAdmin ? 'Offices' : 'My Office'}
+        subtitle={isSuperAdmin ? 'Every government office citizens can find and watch live.' : 'Keep your office particulars accurate for citizens.'}
+        actions={
+          isSuperAdmin && (
+            <Button icon={PlusCircle} onClick={openCreate}>
+              Add office
+            </Button>
+          )
+        }
+      />
 
       {isSuperAdmin && offices.length > 0 && (
         <Input icon={Search} placeholder="Search by name, type, district, mandal…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search offices" />
@@ -254,61 +261,63 @@ const OfficesPage = () => {
           />
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {filtered.map((o) => {
+        <div className="grid grid-cols-1 gap-x-5 gap-y-8 pt-3 lg:grid-cols-2">
+          {filtered.map((o, idx) => {
             const hasGps = o.location?.gpsCoordinates?.lat != null && o.location?.gpsCoordinates?.lng != null;
             return (
-              <Card key={o._id} hover className="flex flex-col p-5">
-                <div className="flex items-start gap-4">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-gradient-to-br from-brand-100 to-accent-100">
-                    <Building2 className="h-6 w-6 text-brand-700" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="truncate text-lg font-bold text-slate-900">{o.officeName}</h2>
-                      <Badge tone="brand">{o.officeType}</Badge>
+              // Index card / file folder with a type tab
+              <article key={o._id} className="relative">
+                <span className="absolute -top-[22px] left-5 inline-flex h-[23px] items-center rounded-t-md border border-b-0 border-ink-900/15 bg-paper-200 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-forest-800">
+                  {o.officeType || 'Office'}
+                </span>
+                <div className="relative flex h-full flex-col rounded-lg rounded-tl-none border border-ink-900/15 bg-paper-50 shadow-card transition hover:shadow-card-hover">
+                  <div className="flex items-start gap-3 border-b border-dashed border-ink-900/15 px-5 pb-4 pt-5">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-mono text-[10px] text-ink-400">FILE NO. {String(idx + 1).padStart(3, '0')}</p>
+                      <h2 className="mt-1 font-serif text-xl font-semibold leading-snug text-ink-900">{o.officeName}</h2>
+                      <p className="mt-0.5 truncate font-serif text-sm italic text-ink-500">{o.departmentMinistry}</p>
                     </div>
-                    <p className="mt-0.5 truncate text-sm text-slate-500">{o.departmentMinistry}</p>
-                  </div>
-                  <div className="flex shrink-0 gap-1">
-                    <button onClick={() => openEdit(o)} className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-50 hover:text-slate-900" aria-label={`Edit ${o.officeName}`} title="Edit">
-                      <Pencil className="h-4 w-4" />
-                    </button>
-                    {isSuperAdmin && (
-                      <button onClick={() => setDeleting(o)} className="rounded-lg p-2 text-slate-500 transition hover:bg-rose-50 hover:text-rose-800" aria-label={`Delete ${o.officeName}`} title="Delete">
-                        <Trash2 className="h-4 w-4" />
+                    <div className="-mr-2 -mt-1 flex shrink-0">
+                      <button onClick={() => openEdit(o)} className="flex h-10 w-10 items-center justify-center rounded-md text-ink-500 transition hover:bg-ink-900/5 hover:text-ink-900" aria-label={`Edit ${o.officeName}`} title="Edit">
+                        <Pencil className="h-4 w-4" />
                       </button>
+                      {isSuperAdmin && (
+                        <button onClick={() => setDeleting(o)} className="flex h-10 w-10 items-center justify-center rounded-md text-ink-500 transition hover:bg-vermilion-50 hover:text-vermilion-700" aria-label={`Delete ${o.officeName}`} title="Delete">
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="ruled flex-1 px-5 py-4">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-ink-600">
+                      {[o.location?.village, o.location?.mandal, o.location?.district].filter(Boolean).join(' · ')}
+                    </p>
+                    <p className="mt-2 flex items-center gap-2 text-sm text-ink-600">
+                      <Clock className="h-4 w-4 shrink-0 text-ink-400" />
+                      <span className="truncate">{o.timings?.workingHours || '—'}</span>
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 border-t border-ink-900/10 px-5 py-3">
+                    <p className="text-sm text-ink-600">
+                      <span className="font-mono text-lg font-semibold text-ink-900 tabular">{String(o.officerCount || 0).padStart(2, '0')}</span>{' '}
+                      officer{o.officerCount === 1 ? '' : 's'}
+                    </p>
+                    {hasGps ? (
+                      <Stamp tone="forest" animate={false} className="!rotate-[-4deg] !text-[10px]">
+                        Geofence set
+                      </Stamp>
+                    ) : (
+                      <span title="Officer check-in is disabled until GPS coordinates are set">
+                        <Stamp tone="vermilion" animate={false} className="!rotate-[-4deg] !text-[10px]">
+                          No GPS
+                        </Stamp>
+                      </span>
                     )}
                   </div>
                 </div>
-
-                <div className="mt-4 grid grid-cols-1 gap-2 text-sm text-slate-600 sm:grid-cols-2">
-                  <p className="flex items-center gap-2">
-                    <MapPin className="h-4 w-4 shrink-0 text-slate-500" />
-                    <span className="truncate">{[o.location?.village, o.location?.mandal, o.location?.district].filter(Boolean).join(', ')}</span>
-                  </p>
-                  <p className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 shrink-0 text-slate-500" />
-                    <span className="truncate">{o.timings?.workingHours || '—'}</span>
-                  </p>
-                  <p className="flex items-center gap-2">
-                    <Users className="h-4 w-4 shrink-0 text-slate-500" />
-                    {o.officerCount || 0} officer{o.officerCount === 1 ? '' : 's'}
-                  </p>
-                  <p className="flex items-center gap-2">
-                    {hasGps ? (
-                      <>
-                        <Satellite className="h-4 w-4 shrink-0 text-emerald-700" />
-                        <span className="text-emerald-700">Geofence active</span>
-                      </>
-                    ) : (
-                      <Badge tone="amber">
-                        <TriangleAlert className="h-3 w-3" /> GPS missing — check-in disabled
-                      </Badge>
-                    )}
-                  </p>
-                </div>
-              </Card>
+              </article>
             );
           })}
         </div>
@@ -334,7 +343,7 @@ const OfficesPage = () => {
         <form id="office-form" onSubmit={save} className="space-y-5">
           <Alert type="error">{formError}</Alert>
 
-          <Section title="Basic information">
+          <Section part="I" title="Particulars">
             <Input label="Office name" name="officeName" required value={form.officeName} onChange={set} placeholder="Mandal Revenue Office" maxLength={150} className="sm:col-span-2" />
             <Input label="Department / Ministry" name="departmentMinistry" required value={form.departmentMinistry} onChange={set} placeholder="Revenue Department" maxLength={150} />
             <Input label="Office type" name="officeType" required value={form.officeType} onChange={set} placeholder="Revenue" list="office-types" maxLength={80} />
@@ -347,7 +356,7 @@ const OfficesPage = () => {
             <Textarea label="Description" name="officeDescription" value={form.officeDescription} onChange={set} placeholder="Services offered by this office" maxLength={1000} className="sm:col-span-2" />
           </Section>
 
-          <Section title="Contact details">
+          <Section part="II" title="Contact">
             <Textarea label="Office address" name="officeAddress" required value={form.officeAddress} onChange={set} rows={2} maxLength={400} className="sm:col-span-2" />
             <Input label="Postal code" name="postalCode" required value={form.postalCode} onChange={set} placeholder="500001" maxLength={10} />
             <Input label="Phone numbers" name="phoneNumbers" value={form.phoneNumbers} onChange={set} placeholder="040-2345678, 9876543210" hint="Separate multiple numbers with commas" />
@@ -358,7 +367,7 @@ const OfficesPage = () => {
             <Input label="Facebook" name="facebook" type="url" value={form.facebook} onChange={set} placeholder="https://facebook.com/office" />
           </Section>
 
-          <Section title="Location" description="Stand at the office entrance and use your current location for the most accurate geofence.">
+          <Section part="III" title="Location" description="Stand at the office entrance and use your current location for the most accurate geofence.">
             <Input label="State" name="state" required value={form.state} onChange={set} placeholder="Telangana" maxLength={80} />
             <Input label="District" name="district" required value={form.district} onChange={set} placeholder="Hyderabad" maxLength={80} />
             <Input label="Mandal" name="mandal" required value={form.mandal} onChange={set} maxLength={80} />
@@ -373,7 +382,7 @@ const OfficesPage = () => {
             <Input label="Google Maps link" name="googleMapsLocation" type="url" value={form.googleMapsLocation} onChange={set} placeholder="https://maps.google.com/…" className="sm:col-span-2" />
           </Section>
 
-          <Section title="Timings">
+          <Section part="IV" title="Hours">
             <Input label="Working hours" name="workingHours" value={form.workingHours} onChange={set} maxLength={50} />
             <Input label="Lunch break" name="lunchBreakTiming" value={form.lunchBreakTiming} onChange={set} maxLength={50} />
             <Input label="Weekly holidays" name="weeklyHolidays" value={form.weeklyHolidays} onChange={set} hint="Comma separated" />

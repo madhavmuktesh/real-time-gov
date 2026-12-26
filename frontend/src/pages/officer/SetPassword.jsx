@@ -6,6 +6,7 @@ import { passwordStrength } from '../../lib/format';
 import AuthShell from '../../components/layout/AuthShell';
 import { PasswordInput } from '../../components/ui/Field';
 import { Alert } from '../../components/ui/Feedback';
+import { Stamp } from '../../components/ui/Classic';
 import Button from '../../components/ui/Button';
 
 const HIGHLIGHTS = [
@@ -44,7 +45,7 @@ const SetPassword = () => {
     }
   };
 
-  const shell = { eyebrow: 'Account activation', accent: 'teal', highlights: HIGHLIGHTS, backTo: '/officer/login' };
+  const shell = { eyebrow: 'Account activation', accent: 'teal', formNo: 'GC-02A', highlights: HIGHLIGHTS, backTo: '/officer/login' };
 
   if (!token) {
     return (
@@ -63,11 +64,24 @@ const SetPassword = () => {
 
   if (done) {
     return (
-      <AuthShell {...shell} title="You're all set!" subtitle="Your officer account is now active" icon={CheckCircle2}>
-        <div className="space-y-6 text-center">
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
-            <p className="text-sm text-slate-500">Sign in with your Employee ID</p>
-            {employeeId && <p className="mt-2 font-mono text-2xl font-semibold tracking-wide text-slate-900">{employeeId}</p>}
+      <AuthShell {...shell} title="Account activated" subtitle="Your officer record is now in force." icon={CheckCircle2}>
+        <div className="space-y-6">
+          <div className="relative rounded-lg border border-ink-900/15 bg-paper-100 ruled">
+            <dl className="divide-y divide-ink-900/10 text-sm">
+              <div className="flex items-center justify-between gap-3 px-4 py-3">
+                <dt className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-500">Employee ID</dt>
+                <dd className="font-mono text-lg font-semibold tracking-wide text-ink-900">{employeeId || '—'}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 px-4 py-3">
+                <dt className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-500">Status</dt>
+                <dd className="font-semibold text-forest-700">Active</dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 px-4 py-3">
+                <dt className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-500">Next step</dt>
+                <dd className="text-ink-700">Sign in with this ID</dd>
+              </div>
+            </dl>
+            <Stamp className="absolute -top-3 right-3 bg-paper-50/40">Activated</Stamp>
           </div>
           <Button to="/officer/login" state={{ employeeId }} variant="success" block size="lg" iconRight={ArrowRight}>
             Continue to sign in
@@ -92,9 +106,9 @@ const SetPassword = () => {
           error={mismatch ? 'Passwords do not match.' : undefined}
         />
         <Button type="submit" variant="success" block size="lg" loading={loading} icon={ShieldCheck}>
-          {loading ? 'Activating…' : 'Activate account'}
+          {loading ? 'Activating…' : 'Activate my account'}
         </Button>
-        <p className="text-center text-xs text-slate-500">Activation links expire after 48 hours and work only once.</p>
+        <p className="text-center font-mono text-[11px] uppercase tracking-[0.12em] text-ink-500">Link valid 48 hours · Single use</p>
       </form>
     </AuthShell>
   );

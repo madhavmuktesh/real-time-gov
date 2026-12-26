@@ -1,9 +1,11 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import { ClipboardCheck, Download, Camera, ChevronDown, Building2, CalendarDays, MapPin, Bot } from 'lucide-react';
+import { ClipboardCheck, Download, Camera, ChevronDown, Building2, CalendarDays } from 'lucide-react';
 import api, { getErrorMessage } from '../../services/api';
 import { formatTime, formatDuration } from '../../lib/format';
-import { Card, Alert, Avatar, Badge, Skeleton, EmptyState, Spinner } from '../../components/ui/Feedback';
+import { Card, Alert, Skeleton, EmptyState, Spinner } from '../../components/ui/Feedback';
+import { Stamp } from '../../components/ui/Classic';
+import { Masthead } from './Ledger';
 import { Input, Select } from '../../components/ui/Field';
 import { Modal } from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
@@ -108,25 +110,26 @@ const AttendancePage = () => {
   };
 
   const chips = [
-    { label: 'Check-ins', value: summary.total, cls: 'text-slate-900' },
-    { label: 'On shift now', value: summary.onShift, cls: 'text-emerald-700' },
-    { label: 'Completed', value: summary.completed, cls: 'text-brand-700' },
-    { label: 'Auto checked-out', value: summary.auto, cls: 'text-amber-700' },
+    { label: 'Entries', value: summary.total, cls: 'text-ink-900' },
+    { label: 'On shift now', value: summary.onShift, cls: 'text-forest-700' },
+    { label: 'Signed off', value: summary.completed, cls: 'text-ink-700' },
+    { label: 'Auto signed-off', value: summary.auto, cls: 'text-brass-700' },
   ];
 
   const comments = (l) => (l.comments || '').split(' | ').filter(Boolean);
 
   return (
     <div className="animate-fade-up space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Attendance</h1>
-          <p className="mt-1.5 text-slate-500">Geofenced, photo-verified check-ins for every shift.</p>
-        </div>
-        <Button variant="secondary" icon={Download} onClick={exportCsv} disabled={!logs?.length}>
-          Export CSV
-        </Button>
-      </div>
+      <Masthead
+        eyebrow="Muster roll"
+        title="Attendance"
+        subtitle="Geofenced, photo-verified arrivals and departures for every shift."
+        actions={
+          <Button variant="secondary" icon={Download} onClick={exportCsv} disabled={!logs?.length}>
+            Export CSV
+          </Button>
+        }
+      />
 
       <Card className="flex flex-col gap-3 p-4 sm:flex-row">
         <Input type="date" icon={CalendarDays} value={date} max={todayValue()} onChange={(e) => e.target.value && setDate(e.target.value)} className="sm:w-56" aria-label="Date" />
@@ -142,12 +145,12 @@ const AttendancePage = () => {
         )}
       </Card>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {chips.map((c) => (
-          <Card key={c.label} className="p-4">
-            <p className="text-xs font-medium text-slate-500">{c.label}</p>
-            <p className={`mt-1 text-2xl font-extrabold tabular-nums ${c.cls}`}>{logs ? c.value : '—'}</p>
-          </Card>
+      <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-ink-900/12 bg-paper-50 shadow-card lg:grid-cols-4">
+        {chips.map((c, i) => (
+          <div key={c.label} className={`p-4 ${i % 2 === 0 ? 'border-r border-ink-900/10' : ''} ${i < 2 ? 'border-b border-ink-900/10 lg:border-b-0' : ''} ${i === 1 ? 'lg:border-r' : ''}`}>
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-ink-500">{c.label}</p>
+            <p className={`mt-1 font-mono text-3xl font-semibold tabular ${c.cls}`}>{logs ? String(c.value).padStart(2, '0') : '—'}</p>
+          </div>
         ))}
       </div>
 
@@ -164,63 +167,58 @@ const AttendancePage = () => {
           <EmptyState icon={ClipboardCheck} title="No check-ins on this day" description="Pick another date or office to see attendance records." />
         </Card>
       ) : (
-        <Card className="overflow-hidden">
+        <>
+        <Card className="hidden overflow-hidden md:block">
           <div className="relative overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
+              <thead className="border-b-2 border-ink-900/70 bg-paper-200/50 text-[10px] uppercase tracking-[0.18em] text-ink-600">
                 <tr>
-                  <th className="px-5 py-3.5 font-semibold">Officer</th>
-                  {isSuperAdmin && <th className="px-5 py-3.5 font-semibold">Office</th>}
-                  <th className="px-5 py-3.5 font-semibold">In</th>
-                  <th className="px-5 py-3.5 font-semibold">Out</th>
-                  <th className="px-5 py-3.5 font-semibold">Duration</th>
-                  <th className="px-5 py-3.5 font-semibold">Distance</th>
-                  <th className="px-5 py-3.5 text-right font-semibold">
+                  <th className="px-5 py-3 font-bold">Officer</th>
+                  {isSuperAdmin && <th className="px-5 py-3 font-bold">Office</th>}
+                  <th className="px-5 py-3 font-bold">In</th>
+                  <th className="px-5 py-3 font-bold">Out</th>
+                  <th className="px-5 py-3 font-bold">Duration</th>
+                  <th className="px-5 py-3 font-bold">Distance</th>
+                  <th className="px-5 py-3 text-right font-bold">
                     <span className="sr-only">Actions</span>
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-ink-900/10">
                 {logs.map((l) => {
                   const isOpen = expanded === l._id;
                   return (
                     <Fragment key={l._id}>
-                      <tr className="transition hover:bg-slate-50">
+                      <tr className="transition hover:bg-paper-100">
                         <td className="px-5 py-4">
-                          <div className="flex items-center gap-3">
-                            <Avatar name={l.officerId?.name || '?'} size="h-10 w-10 text-xs" />
-                            <div className="min-w-0">
-                              <p className="truncate font-semibold text-slate-900">{l.officerId?.name || 'Removed officer'}</p>
-                              <p className="truncate text-xs text-slate-500">
-                                <span className="font-mono">{l.officerId?.employeeId}</span>
-                                {l.officerId?.designation && ` · ${l.officerId.designation}`}
-                              </p>
-                            </div>
+                          <div className="min-w-0">
+                            <p className="truncate font-serif text-[16px] font-semibold text-ink-900">{l.officerId?.name || 'Removed officer'}</p>
+                            <p className="truncate text-xs text-ink-500">
+                              <span className="font-mono font-semibold text-forest-800">{l.officerId?.employeeId}</span>
+                              {l.officerId?.designation && ` · ${l.officerId.designation}`}
+                            </p>
                           </div>
                         </td>
-                        {isSuperAdmin && <td className="px-5 py-4 text-slate-600">{l.office?.officeName || '—'}</td>}
-                        <td className="px-5 py-4 font-semibold text-slate-800 tabular-nums">{formatTime(l.checkInTime)}</td>
+                        {isSuperAdmin && <td className="px-5 py-4 text-ink-600">{l.office?.officeName || '—'}</td>}
+                        <td className="px-5 py-4 font-mono font-semibold text-ink-900 tabular">{formatTime(l.checkInTime)}</td>
                         <td className="px-5 py-4">
                           {l.actualCheckOut ? (
                             <div className="flex flex-col items-start gap-1">
-                              <span className="font-semibold text-slate-800 tabular-nums">{formatTime(l.actualCheckOut)}</span>
+                              <span className="font-mono font-semibold text-ink-900 tabular">{formatTime(l.actualCheckOut)}</span>
                               {l.autoCheckedOut && (
-                                <Badge tone="amber">
-                                  <Bot className="h-3 w-3" /> Auto
-                                </Badge>
+                                <Stamp tone="brass" animate={false} className="!px-1.5 !py-0 !text-[10px]">
+                                  Auto
+                                </Stamp>
                               )}
                             </div>
                           ) : (
-                            <Badge tone="emerald">On shift</Badge>
+                            <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-forest-700"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-crop-500" />On shift</span>
                           )}
                         </td>
-                        <td className="px-5 py-4 text-slate-600 tabular-nums">{formatDuration(l.checkInTime, l.actualCheckOut || now)}</td>
-                        <td className="px-5 py-4 text-slate-600">
+                        <td className="px-5 py-4 font-mono text-ink-700 tabular">{formatDuration(l.checkInTime, l.actualCheckOut || now)}</td>
+                        <td className="px-5 py-4 text-ink-600">
                           {l.checkInLocation?.distanceMeters != null ? (
-                            <span className="inline-flex items-center gap-1.5">
-                              <MapPin className="h-3.5 w-3.5 text-slate-500" />
-                              {l.checkInLocation.distanceMeters} m
-                            </span>
+                            <span className="font-mono text-ink-700 tabular">{l.checkInLocation.distanceMeters} m</span>
                           ) : (
                             '—'
                           )}
@@ -232,7 +230,7 @@ const AttendancePage = () => {
                             </Button>
                             <button
                               onClick={() => setExpanded(isOpen ? null : l._id)}
-                              className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-50 hover:text-slate-900"
+                              className="flex h-10 w-10 items-center justify-center rounded-md text-ink-500 transition hover:bg-ink-900/5 hover:text-ink-900"
                               aria-expanded={isOpen}
                               aria-label="Show activity log"
                             >
@@ -242,18 +240,18 @@ const AttendancePage = () => {
                         </td>
                       </tr>
                       {isOpen && (
-                        <tr className="bg-slate-50">
+                        <tr className="bg-paper-100">
                           <td colSpan={isSuperAdmin ? 7 : 6} className="px-5 py-4">
-                            <ol className="relative space-y-3 border-l border-slate-200 pl-5">
+                            <ol className="relative space-y-3 border-l border-dashed border-ink-900/25 pl-5">
                               {comments(l).length ? (
                                 comments(l).map((c, i) => (
-                                  <li key={i} className="relative text-sm text-slate-600">
-                                    <span className="absolute -left-[25px] top-1.5 h-2 w-2 rounded-full bg-brand-400" />
+                                  <li key={i} className="relative text-sm text-ink-600">
+                                    <span className="absolute -left-[25px] top-1.5 h-2 w-2 rounded-full bg-crop-500" />
                                     {c}
                                   </li>
                                 ))
                               ) : (
-                                <li className="text-sm text-slate-500">No activity notes.</li>
+                                <li className="text-sm text-ink-500">No activity notes.</li>
                               )}
                             </ol>
                           </td>
@@ -266,16 +264,92 @@ const AttendancePage = () => {
             </table>
           </div>
         </Card>
+
+        {/* Mobile muster entries */}
+        <ol className="divide-y divide-ink-900/10 overflow-hidden rounded-xl border border-ink-900/12 bg-paper-50 shadow-card md:hidden">
+          {logs.map((l) => {
+            const isOpen = expanded === l._id;
+            return (
+              <li key={l._id} className="p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-serif text-[17px] font-semibold text-ink-900">{l.officerId?.name || 'Removed officer'}</p>
+                    <p className="truncate text-xs text-ink-500">
+                      <span className="font-mono font-semibold text-forest-800">{l.officerId?.employeeId}</span>
+                      {isSuperAdmin && l.office?.officeName && ` · ${l.office.officeName}`}
+                    </p>
+                  </div>
+                  {l.autoCheckedOut && (
+                    <Stamp tone="brass" animate={false} className="shrink-0 !px-1.5 !py-0 !text-[10px]">
+                      Auto
+                    </Stamp>
+                  )}
+                </div>
+                <dl className="mt-3 grid grid-cols-4 gap-2 border-y border-dashed border-ink-900/15 py-2 text-center font-mono text-xs">
+                  <div>
+                    <dt className="text-[9px] uppercase tracking-wider text-ink-400">In</dt>
+                    <dd className="font-semibold text-ink-900">{formatTime(l.checkInTime)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[9px] uppercase tracking-wider text-ink-400">Out</dt>
+                    <dd className={`font-semibold ${l.actualCheckOut ? 'text-ink-900' : 'text-forest-700'}`}>{l.actualCheckOut ? formatTime(l.actualCheckOut) : 'On shift'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[9px] uppercase tracking-wider text-ink-400">Hours</dt>
+                    <dd className="font-semibold text-ink-900">{formatDuration(l.checkInTime, l.actualCheckOut || now)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[9px] uppercase tracking-wider text-ink-400">Dist.</dt>
+                    <dd className="font-semibold text-ink-900">{l.checkInLocation?.distanceMeters != null ? `${l.checkInLocation.distanceMeters} m` : '—'}</dd>
+                  </div>
+                </dl>
+                <div className="mt-2 flex gap-2">
+                  <Button size="sm" variant="secondary" icon={Camera} onClick={() => viewPhoto(l)} className="h-10 flex-1">
+                    Photo
+                  </Button>
+                  <Button size="sm" variant="ghost" icon={ChevronDown} onClick={() => setExpanded(isOpen ? null : l._id)} className="h-10 flex-1" aria-expanded={isOpen}>
+                    {isOpen ? 'Hide log' : 'Activity log'}
+                  </Button>
+                </div>
+                {isOpen && (
+                  <ol className="mt-3 space-y-2 border-l border-dashed border-ink-900/25 pl-4">
+                    {comments(l).length ? (
+                      comments(l).map((c, i) => (
+                        <li key={i} className="text-sm text-ink-600">
+                          {c}
+                        </li>
+                      ))
+                    ) : (
+                      <li className="text-sm text-ink-500">No activity notes.</li>
+                    )}
+                  </ol>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        </>
       )}
 
-      <Modal open={Boolean(photo)} onClose={() => setPhoto(null)} title="Check-in photo" description={photo ? `${photo.log.officerId?.name || 'Officer'} · ${formatTime(photo.log.checkInTime)}` : ''}>
+      <Modal open={Boolean(photo)} onClose={() => setPhoto(null)} title="Arrival photograph" description={photo ? `${photo.log.officerId?.name || 'Officer'} · ${formatTime(photo.log.checkInTime)}` : ''}>
         {photo?.loading && (
           <div className="flex justify-center py-16">
             <Spinner className="h-8 w-8" />
           </div>
         )}
         <Alert type="error">{photo?.error}</Alert>
-        {photo?.src && <img src={photo.src} alt={`Check-in selfie of ${photo.log.officerId?.name || 'officer'}`} className="w-full rounded-2xl border border-slate-200" />}
+        {photo?.src && (
+          <figure className="rounded-md border border-ink-900/15 bg-paper-50 p-3 pb-2 shadow-[0_2px_0_rgba(29,29,25,.08)]">
+            <img src={photo.src} alt={`Check-in selfie of ${photo.log.officerId?.name || 'officer'}`} className="w-full rounded-sm border border-ink-900/10" />
+            <figcaption className="mt-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider text-ink-500">
+              <span>Exhibit · {photo.log.officerId?.employeeId || 'Officer'}</span>
+              <span>
+                {formatTime(photo.log.checkInTime)}
+                {photo.log.checkInLocation?.distanceMeters != null && ` · ${photo.log.checkInLocation.distanceMeters} m from office`}
+              </span>
+            </figcaption>
+          </figure>
+        )}
       </Modal>
     </div>
   );

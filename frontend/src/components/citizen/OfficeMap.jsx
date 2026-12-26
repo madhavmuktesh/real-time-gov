@@ -20,13 +20,14 @@ const hasGps = (o) => Number.isFinite(o.location?.gpsCoordinates?.lat) && Number
 // Pins are built from numbers and fixed class names only — never from office
 // text — so no user data is ever injected as HTML.
 const pinIcon = (available, active) => {
-  const color = available ? 'bg-emerald-500' : 'bg-slate-400';
-  const ring = active ? 'ring-4 ring-brand-500/40 scale-110' : 'ring-2 ring-white';
+  // A round seal: forest when officers are in, ink when nobody is available
+  const color = available ? 'bg-forest-700' : 'bg-ink-400';
+  const ring = active ? 'ring-4 ring-crop-400/70 scale-110' : 'ring-0';
   return L.divIcon({
     className: '',
-    html: `<div class="relative flex h-9 w-9 -translate-y-1 items-center justify-center rounded-full ${color} ${ring} text-xs font-extrabold text-white shadow-lg transition-transform">${Number(available) || 0}<span class="absolute -bottom-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 ${color}"></span></div>`,
-    iconSize: [36, 44],
-    iconAnchor: [18, 40],
+    html: `<div class="relative flex h-9 w-9 items-center justify-center rounded-full border-2 border-paper-50 ${color} ${ring} font-mono text-[13px] font-semibold text-paper-50 shadow-[0_2px_0_rgba(0,0,0,.35)] transition-transform"><span class="absolute inset-[3px] rounded-full border border-dashed border-paper-50/50"></span>${Number(available) || 0}</div>`,
+    iconSize: [36, 36],
+    iconAnchor: [18, 18],
   });
 };
 
@@ -77,10 +78,10 @@ const LocateButton = ({ onLocated }) => {
   return (
     <button
       onClick={locate}
-      className="absolute right-3 top-3 z-[500] inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-card transition hover:bg-slate-50"
+      className="absolute right-3 top-3 z-[500] inline-flex h-10 items-center gap-1.5 rounded-md border border-ink-900/20 bg-paper-50 px-3 text-[11px] font-bold uppercase tracking-[0.12em] text-ink-800 shadow-[0_2px_0_0_rgba(29,29,25,.15)] transition hover:bg-white"
       title={state === 'error' ? 'Location unavailable — check browser permissions' : 'Show my location'}
     >
-      {state === 'loading' ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className={`h-4 w-4 ${state === 'error' ? 'text-rose-500' : 'text-brand-600'}`} />}
+      {state === 'loading' ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className={`h-4 w-4 ${state === 'error' ? 'text-vermilion-600' : 'text-forest-700'}`} />}
       <span className="hidden sm:inline">{state === 'error' ? 'Location blocked' : 'Near me'}</span>
     </button>
   );
@@ -108,19 +109,19 @@ const OfficeMap = ({ offices, selectedId, onSelect }) => {
   return (
     <div>
       {/* `isolate` keeps Leaflet's high z-index panes beneath the sticky header and modals */}
-      <div className="relative isolate h-[58vh] min-h-[340px] overflow-hidden rounded-2xl border border-slate-200 lg:h-[calc(100vh-360px)] lg:min-h-[440px]">
+      <div className="relative isolate h-[58vh] min-h-[340px] overflow-hidden rounded-lg border border-ink-900/15 lg:h-[calc(100vh-360px)] lg:min-h-[440px]">
         <MapContainer
           center={points[0] || INDIA_CENTER}
           zoom={points.length ? 12 : 5}
           scrollWheelZoom={false}
-          className="h-full w-full bg-slate-100"
+          className="h-full w-full"
           attributionControl
         >
           <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} maxZoom={19} />
           <SizeWatcher />
           <FitToOffices points={points} />
           <LocateButton onLocated={setMe} />
-          {me && <CircleMarker center={me} radius={8} pathOptions={{ color: '#fff', weight: 3, fillColor: '#1f4fe0', fillOpacity: 1 }} />}
+          {me && <CircleMarker center={me} radius={8} pathOptions={{ color: '#fff', weight: 3, fillColor: '#7d9d27', fillOpacity: 1 }} />}
           {mapped.map((o) => (
             <Marker
               key={o._id}
@@ -135,33 +136,33 @@ const OfficeMap = ({ offices, selectedId, onSelect }) => {
         </MapContainer>
 
         {/* Legend */}
-        <div className="pointer-events-none absolute bottom-3 left-3 z-[500] flex gap-3 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 text-[11px] font-semibold text-slate-600 shadow-card">
+        <div className="pointer-events-none absolute bottom-3 left-3 z-[500] flex gap-3 rounded-md border border-ink-900/15 bg-paper-50/95 px-3 py-2 text-[10px] font-bold uppercase tracking-[0.1em] text-ink-600 shadow-card">
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Officers in
+            <span className="h-2.5 w-2.5 rounded-full bg-forest-700" /> Officers in
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-slate-400" /> None now
+            <span className="h-2.5 w-2.5 rounded-full bg-ink-400" /> None now
           </span>
         </div>
 
         {/* Mobile preview card */}
         {previewOffice && (
-          <div className="absolute inset-x-3 bottom-3 z-[600] animate-fade-up rounded-2xl border border-slate-200 bg-white p-4 shadow-card-hover lg:hidden">
+          <div className="absolute inset-x-3 bottom-3 z-[600] animate-fade-up rounded-lg border border-ink-900/15 bg-paper-50 p-4 shadow-card-hover lg:hidden">
             <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50">
-                <Building2 className="h-5 w-5 text-brand-700" />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-forest-700">
+                <Building2 className="h-5 w-5 text-paper-50" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="line-clamp-2 font-bold leading-snug text-slate-900">{previewOffice.officeName}</p>
-                <p className="truncate text-xs text-slate-500">{[previewOffice.location?.mandal, previewOffice.location?.district].filter(Boolean).join(', ')}</p>
+                <p className="line-clamp-2 font-serif text-[17px] font-semibold leading-snug text-ink-900">{previewOffice.officeName}</p>
+                <p className="truncate text-[10.5px] font-bold uppercase tracking-[0.14em] text-ink-500">{[previewOffice.location?.mandal, previewOffice.location?.district].filter(Boolean).join(' · ')}</p>
                 <p className="mt-1.5 flex items-center gap-1.5 text-xs">
                   <LiveDot status={previewOffice.availableCount ? 'Working' : 'Inactive'} size="h-2 w-2" />
-                  <span className={previewOffice.availableCount ? 'font-semibold text-emerald-700' : 'text-slate-500'}>
+                  <span className={`font-mono ${previewOffice.availableCount ? 'font-semibold text-forest-700' : 'text-ink-500'}`}>
                     {previewOffice.availableCount || 0} of {previewOffice.officerCount || 0} available
                   </span>
                 </p>
               </div>
-              <button onClick={() => setPreview(null)} className="-m-1 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close preview">
+              <button onClick={() => setPreview(null)} className="-m-1 flex h-10 w-10 items-center justify-center rounded-md text-ink-400 hover:bg-ink-900/5 hover:text-ink-800" aria-label="Close preview">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -170,7 +171,7 @@ const OfficeMap = ({ offices, selectedId, onSelect }) => {
                 setPreview(null);
                 onSelect(previewOffice._id);
               }}
-              className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 text-sm font-semibold text-white shadow-glow transition hover:bg-brand-700"
+              className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-forest-700 text-sm font-semibold text-paper-50 shadow-[0_2px_0_0_#0b1d12] transition hover:bg-forest-800"
             >
               View live roster <ArrowRight className="h-4 w-4" />
             </button>
@@ -179,7 +180,7 @@ const OfficeMap = ({ offices, selectedId, onSelect }) => {
       </div>
 
       {unmapped > 0 && (
-        <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
+        <p className="mt-2 flex items-center gap-1.5 font-serif text-sm italic text-ink-500">
           <MapPinOff className="h-3.5 w-3.5" />
           {unmapped} office{unmapped > 1 ? 's' : ''} without a map location — switch to List or Flowchart to see {unmapped > 1 ? 'them' : 'it'}.
         </p>

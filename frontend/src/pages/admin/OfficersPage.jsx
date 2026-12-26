@@ -3,7 +3,9 @@ import { useOutletContext, useSearchParams } from 'react-router-dom';
 import { UserPlus, Search, Pencil, Send, Trash2, Users, Copy, Check, Building2, Filter, Mail, IdCard, Briefcase } from 'lucide-react';
 import api, { getErrorMessage } from '../../services/api';
 import { STATUS_META, timeAgo } from '../../lib/format';
-import { Card, Alert, Avatar, Badge, StatusBadge, Skeleton, EmptyState } from '../../components/ui/Feedback';
+import { Card, Alert, Avatar, StatusBadge, Skeleton, EmptyState } from '../../components/ui/Feedback';
+import { Stamp } from '../../components/ui/Classic';
+import { Masthead } from './Ledger';
 import { Input, Select } from '../../components/ui/Field';
 import { Modal, ConfirmDialog } from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
@@ -23,11 +25,14 @@ const CopyLink = ({ url }) => {
     }
   };
   return (
-    <div className="mt-3 flex items-center gap-2 rounded-xl border border-slate-200 bg-white/85 p-2 pl-3">
-      <code className="min-w-0 flex-1 truncate font-mono text-xs text-teal-700">{url}</code>
-      <Button size="sm" variant="secondary" icon={copied ? Check : Copy} onClick={copy}>
-        {copied ? 'Copied' : 'Copy'}
-      </Button>
+    <div className="mt-4 rounded-lg border border-dashed border-ink-900/25 bg-paper-100 p-3">
+      <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-500">Activation slip · valid 48 hours · single use</p>
+      <div className="flex items-center gap-2">
+        <code className="min-w-0 flex-1 truncate font-mono text-xs text-forest-800">{url}</code>
+        <Button size="sm" variant="secondary" icon={copied ? Check : Copy} onClick={copy}>
+          {copied ? 'Copied' : 'Copy'}
+        </Button>
+      </div>
     </div>
   );
 };
@@ -203,22 +208,22 @@ const OfficersPage = () => {
   };
 
   const renderActions = (o) => (
-    <div className="flex items-center justify-end gap-1">
-      <button onClick={() => openEdit(o)} className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-50 hover:text-slate-900" aria-label={`Edit ${o.name}`} title="Edit">
+    <div className="flex items-center justify-end gap-0.5">
+      <button onClick={() => openEdit(o)} className="flex h-10 w-10 items-center justify-center rounded-md text-ink-500 transition hover:bg-ink-900/5 hover:text-ink-900" aria-label={`Edit ${o.name}`} title="Edit">
         <Pencil className="h-4 w-4" />
       </button>
       {!o.activated && (
         <button
           onClick={() => resend(o)}
           disabled={resendingId === o._id}
-          className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-50 hover:text-brand-800 disabled:opacity-50"
+          className="flex h-10 w-10 items-center justify-center rounded-md text-ink-500 transition hover:bg-ink-900/5 hover:text-forest-800 disabled:opacity-50"
           aria-label={`Resend invite to ${o.name}`}
           title="Resend invite"
         >
           <Send className={`h-4 w-4 ${resendingId === o._id ? 'animate-pulse' : ''}`} />
         </button>
       )}
-      <button onClick={() => setDeleting(o)} className="rounded-lg p-2 text-slate-500 transition hover:bg-rose-50 hover:text-rose-800" aria-label={`Remove ${o.name}`} title="Remove">
+      <button onClick={() => setDeleting(o)} className="flex h-10 w-10 items-center justify-center rounded-md text-ink-500 transition hover:bg-vermilion-50 hover:text-vermilion-700" aria-label={`Remove ${o.name}`} title="Remove">
         <Trash2 className="h-4 w-4" />
       </button>
     </div>
@@ -226,17 +231,18 @@ const OfficersPage = () => {
 
   return (
     <div className="animate-fade-up space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Officers</h1>
-          <p className="mt-1.5 text-slate-500">Invite, manage and monitor your workforce.</p>
-        </div>
-        <Button icon={UserPlus} onClick={() => setInviteOpen(true)}>
-          Invite officer
-        </Button>
-      </div>
+      <Masthead
+        eyebrow="Register of officers"
+        title="Officers"
+        subtitle="Every officer on the roll — invite new staff, amend particulars and watch duty status."
+        actions={
+          <Button icon={UserPlus} onClick={() => setInviteOpen(true)}>
+            Invite officer
+          </Button>
+        }
+      />
 
-      <Card className="flex flex-col gap-3 p-4 md:flex-row">
+      <Card className="flex flex-col gap-3 rounded-xl p-4 md:flex-row">
         <Input icon={Search} placeholder="Search name, ID, email, designation…" value={query} onChange={(e) => setQuery(e.target.value)} className="flex-1" aria-label="Search officers" />
         {isSuperAdmin && (
           <Select icon={Building2} value={officeFilter} onChange={(e) => setOfficeFilter(e.target.value)} className="md:w-64" aria-label="Filter by office">
@@ -287,40 +293,42 @@ const OfficersPage = () => {
           <Card className="hidden overflow-hidden md:block">
             <div className="relative overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
+                <thead className="border-b-2 border-ink-900/70 bg-paper-200/50 text-[10px] uppercase tracking-[0.18em] text-ink-600">
                   <tr>
-                    <th className="px-5 py-3.5 font-semibold">Officer</th>
-                    <th className="px-5 py-3.5 font-semibold">Employee ID</th>
-                    <th className="px-5 py-3.5 font-semibold">Role</th>
-                    {isSuperAdmin && <th className="px-5 py-3.5 font-semibold">Office</th>}
-                    <th className="px-5 py-3.5 font-semibold">Status</th>
-                    <th className="px-5 py-3.5 text-right font-semibold">
+                    <th className="w-12 px-5 py-3 font-bold">No.</th>
+                    <th className="px-5 py-3 font-bold">Officer</th>
+                    <th className="px-5 py-3 font-bold">Employee ID</th>
+                    <th className="px-5 py-3 font-bold">Role</th>
+                    {isSuperAdmin && <th className="px-5 py-3 font-bold">Office</th>}
+                    <th className="px-5 py-3 font-bold">Status</th>
+                    <th className="px-5 py-3 text-right font-bold">
                       <span className="sr-only">Actions</span>
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {officers.map((o) => (
-                    <tr key={o._id} className="transition hover:bg-slate-50">
+                <tbody className="divide-y divide-ink-900/10">
+                  {officers.map((o, i) => (
+                    <tr key={o._id} className="transition hover:bg-paper-100">
+                      <td className="px-5 py-4 font-mono text-xs text-ink-400 tabular">{String(i + 1).padStart(3, '0')}</td>
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
                           <Avatar name={o.name} size="h-10 w-10 text-xs" />
                           <div className="min-w-0">
-                            <p className="truncate font-semibold text-slate-900">{o.name}</p>
-                            <p className="truncate text-xs text-slate-500">{o.email}</p>
+                            <p className="truncate font-serif text-[16px] font-semibold text-ink-900">{o.name}</p>
+                            <p className="truncate text-xs text-ink-500">{o.email}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-5 py-4 font-mono text-xs text-slate-600">{o.employeeId}</td>
+                      <td className="px-5 py-4 font-mono text-xs font-semibold text-forest-800">{o.employeeId}</td>
                       <td className="px-5 py-4">
-                        <p className="text-slate-800">{o.designation}</p>
-                        <p className="text-xs text-slate-500">{o.department}</p>
+                        <p className="text-ink-800">{o.designation}</p>
+                        <p className="text-xs text-ink-500">{o.department}</p>
                       </td>
-                      {isSuperAdmin && <td className="px-5 py-4 text-slate-600">{o.office?.officeName || '—'}</td>}
+                      {isSuperAdmin && <td className="px-5 py-4 text-ink-600">{o.office?.officeName || '—'}</td>}
                       <td className="px-5 py-4">
                         <div className="flex flex-col items-start gap-1.5">
-                          {o.activated ? <StatusBadge status={o.currentStatus} /> : <Badge tone="amber">Pending invite</Badge>}
-                          {o.lastLoginAt && <span className="text-[11px] text-slate-500">Last login {timeAgo(o.lastLoginAt)}</span>}
+                          {o.activated ? <StatusBadge status={o.currentStatus} /> : <Stamp tone="brass" animate={false} className="!rotate-[-3deg] !px-2 !py-0.5 !text-[10px]">Pending</Stamp>}
+                          {o.lastLoginAt && <span className="text-[11px] text-ink-500">Last login {timeAgo(o.lastLoginAt)}</span>}
                         </div>
                       </td>
                       <td className="px-5 py-4">
@@ -334,28 +342,28 @@ const OfficersPage = () => {
           </Card>
 
           {/* Mobile cards */}
-          <div className="space-y-3 md:hidden">
-            {officers.map((o) => (
-              <Card key={o._id} className="p-4">
+          <ol className="divide-y divide-ink-900/10 overflow-hidden rounded-xl border border-ink-900/12 bg-paper-50 shadow-card md:hidden">
+            {officers.map((o, i) => (
+              <li key={o._id} className="p-4">
                 <div className="flex items-start gap-3">
-                  <Avatar name={o.name} size="h-11 w-11 text-sm" />
+                  <span className="mt-1 w-7 shrink-0 font-mono text-[11px] text-ink-400 tabular">{String(i + 1).padStart(3, '0')}</span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-slate-900">{o.name}</p>
-                    <p className="truncate text-xs text-slate-500">{o.email}</p>
-                    <p className="mt-1 font-mono text-[11px] text-slate-500">{o.employeeId}</p>
+                    <p className="truncate font-serif text-[17px] font-semibold text-ink-900">{o.name}</p>
+                    <p className="font-mono text-[11px] font-semibold text-forest-800">{o.employeeId}</p>
+                    <p className="mt-0.5 truncate text-xs text-ink-500">{o.email}</p>
                   </div>
                   {renderActions(o)}
                 </div>
-                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                  {o.activated ? <StatusBadge status={o.currentStatus} /> : <Badge tone="amber">Pending invite</Badge>}
+                <div className="mt-3 flex flex-wrap items-center gap-2 pl-10 text-xs text-ink-600">
+                  {o.activated ? <StatusBadge status={o.currentStatus} /> : <Stamp tone="brass" animate={false} className="!rotate-[-3deg] !px-2 !py-0.5 !text-[10px]">Pending</Stamp>}
                   <span>
                     {o.designation} · {o.department}
                   </span>
-                  {isSuperAdmin && o.office?.officeName && <span className="text-slate-500">@ {o.office.officeName}</span>}
+                  {isSuperAdmin && o.office?.officeName && <span className="font-serif italic text-ink-500">{o.office.officeName}</span>}
                 </div>
-              </Card>
+              </li>
             ))}
-          </div>
+          </ol>
         </>
       )}
 
@@ -363,7 +371,7 @@ const OfficersPage = () => {
       <Modal
         open={inviteOpen}
         onClose={closeInvite}
-        title={inviteResult ? 'Officer created' : 'Invite an officer'}
+        title={inviteResult ? 'Officer entered in the register' : 'Invite an officer'}
         description={inviteResult ? undefined : 'They will receive a secure one-time link to set their password.'}
         size="max-w-2xl"
         footer={

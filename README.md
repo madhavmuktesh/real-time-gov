@@ -27,7 +27,7 @@ GovConnect shows citizens **which government officers are available right now**,
 
 ## Design
 
-The interface follows a classic **"Civic Register"** style instead of a generic web-app look: forest and crop green on warm paper, Fraunces serif headings with Public Sans body text, an official seal, split-flap departure boards for live officer status, rubber-stamp marks, duty cards, muster rolls and ledger tables. Every page is built mobile-first.
+The interface follows a classic **"Civic Register"** style instead of a generic web-app look: forest and crop green on warm paper, Fraunces serif headings with Public Sans body text, an official seal, railway-style departure boards for live officer status, official status marks, duty cards, muster rolls and ledger tables. There is no decorative animation: pages stay steady and professional, as a public service should. Every page is built mobile-first.
 
 ## Security
 

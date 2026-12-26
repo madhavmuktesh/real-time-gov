@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 
+// No custom animations: a government service should feel steady and calm.
 // "Civic Register" palette — forest & crop green on paper, ink and brass.
 // Tailwind's default slate/emerald/amber/sky/rose are remapped to warm,
 // print-like tones so every existing utility follows the classic theme.
@@ -136,42 +137,6 @@ export default {
         xl: '0.625rem',
         '2xl': '0.875rem',
         '3xl': '1.125rem',
-      },
-      keyframes: {
-        'fade-up': { '0%': { opacity: 0, transform: 'translateY(10px)' }, '100%': { opacity: 1, transform: 'translateY(0)' } },
-        'fade-in': { '0%': { opacity: 0 }, '100%': { opacity: 1 } },
-        'scale-in': { '0%': { opacity: 0, transform: 'scale(.97)' }, '100%': { opacity: 1, transform: 'scale(1)' } },
-        'slide-in-right': { '0%': { opacity: 0, transform: 'translateX(24px)' }, '100%': { opacity: 1, transform: 'translateX(0)' } },
-        float: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-6px)' } },
-        aurora: { '0%,100%': { transform: 'none' } },
-        shimmer: { '100%': { transform: 'translateX(100%)' } },
-        ping2: { '75%,100%': { transform: 'scale(2.2)', opacity: 0 } },
-        // Split-flap board: the top half folds down when a value changes
-        flap: {
-          '0%': { transform: 'rotateX(0deg)' },
-          '50%': { transform: 'rotateX(-90deg)' },
-          '100%': { transform: 'rotateX(0deg)' },
-        },
-        // Rubber stamp landing on paper
-        stamp: {
-          '0%': { opacity: 0, transform: 'scale(1.8) rotate(-14deg)' },
-          '60%': { opacity: 1, transform: 'scale(.94) rotate(-8deg)' },
-          '100%': { opacity: 1, transform: 'scale(1) rotate(-8deg)' },
-        },
-        ticker: { '0%': { transform: 'translateX(0)' }, '100%': { transform: 'translateX(-50%)' } },
-      },
-      animation: {
-        'fade-up': 'fade-up .5s cubic-bezier(.2,.7,.2,1) both',
-        'fade-in': 'fade-in .3s ease-out both',
-        'scale-in': 'scale-in .2s cubic-bezier(.2,.7,.2,1) both',
-        'slide-in-right': 'slide-in-right .3s cubic-bezier(.2,.7,.2,1) both',
-        float: 'float 6s ease-in-out infinite',
-        aurora: 'aurora 1s',
-        shimmer: 'shimmer 1.6s infinite',
-        ping2: 'ping2 1.8s cubic-bezier(0,0,.2,1) infinite',
-        flap: 'flap .5s cubic-bezier(.4,0,.2,1)',
-        stamp: 'stamp .45s cubic-bezier(.2,.8,.3,1.2) both',
-        ticker: 'ticker 40s linear infinite',
       },
     },
   },

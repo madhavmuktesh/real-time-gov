@@ -52,14 +52,14 @@ const OfficerProfile = () => {
 
   return (
     <div className="space-y-8">
-      <header className="animate-fade-up border-b-[3px] border-double border-ink-900/20 pb-6">
+      <header className="border-b-[3px] border-double border-ink-900/20 pb-6">
         <p className="eyebrow">Service identity</p>
         <h1 className="serif-title mt-2 text-3xl sm:text-5xl">Identity card</h1>
       </header>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         {/* The identity card */}
-        <article className="relative min-w-0 animate-fade-up overflow-hidden rounded-xl border border-ink-900/15 bg-paper-50 shadow-[0_1px_0_rgba(29,29,25,.06),0_24px_48px_-36px_rgba(29,29,25,.5)]">
+        <article className="relative min-w-0 overflow-hidden rounded-xl border border-ink-900/15 bg-paper-50 shadow-[0_1px_0_rgba(29,29,25,.06),0_24px_48px_-36px_rgba(29,29,25,.5)]">
           <header className="flex items-center gap-3 bg-forest-800 px-5 py-3 text-paper-100 sm:px-6">
             <Seal size={30} />
             <div className="min-w-0 leading-tight">

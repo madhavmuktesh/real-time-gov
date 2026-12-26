@@ -98,7 +98,7 @@ const TreeNode = ({ node, expanded, toggle, selectedId, onSelect }) => {
       </button>
 
       {isOpen && (
-        <ul className="relative ml-[11px] mt-1 animate-fade-in space-y-1.5 border-l border-ink-900/25 pb-1">
+        <ul className="relative ml-[11px] mt-1 space-y-1.5 border-l border-ink-900/25 pb-1">
           {isLeafParent
             ? node.offices.map((o) => <OfficeLeaf key={o._id} office={o} active={o._id === selectedId} onSelect={onSelect} />)
             : node.children.map((child) => (

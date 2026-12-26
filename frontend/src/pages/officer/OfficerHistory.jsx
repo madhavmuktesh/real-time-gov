@@ -61,7 +61,7 @@ const LogRow = ({ log, index, now }) => {
         <ChevronDown className={`hidden h-4 w-4 text-ink-400 transition md:block ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <div className="animate-fade-in px-4 pb-5 sm:px-5 md:pl-[88px]">
+        <div className="px-4 pb-5 sm:px-5 md:pl-[88px]">
           <p className="label">Remarks</p>
           {entries.length === 0 ? (
             <p className="text-sm italic text-ink-500">No remarks recorded for this day.</p>
@@ -108,7 +108,7 @@ const OfficerHistory = () => {
 
   return (
     <div className="space-y-8">
-      <header className="animate-fade-up border-b-[3px] border-double border-ink-900/20 pb-6">
+      <header className="border-b-[3px] border-double border-ink-900/20 pb-6">
         <p className="eyebrow">Attendance record</p>
         <h1 className="serif-title mt-2 text-3xl sm:text-5xl">Muster roll</h1>
         <p className="mt-3 text-ink-600">Your last 60 days of duty, as entered in the register.</p>

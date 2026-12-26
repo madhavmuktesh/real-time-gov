@@ -226,7 +226,7 @@ const OfficesPage = () => {
   };
 
   return (
-    <div className="animate-fade-up space-y-6">
+    <div className="space-y-6">
       <Masthead
         eyebrow="Register of offices"
         title={isSuperAdmin ? 'Offices' : 'My Office'}
@@ -305,12 +305,12 @@ const OfficesPage = () => {
                       officer{o.officerCount === 1 ? '' : 's'}
                     </p>
                     {hasGps ? (
-                      <Stamp tone="forest" animate={false} className="!rotate-[-4deg] !text-[10px]">
+                      <Stamp tone="forest" animate={false} className="!text-[10px]">
                         Geofence set
                       </Stamp>
                     ) : (
                       <span title="Officer check-in is disabled until GPS coordinates are set">
-                        <Stamp tone="vermilion" animate={false} className="!rotate-[-4deg] !text-[10px]">
+                        <Stamp tone="vermilion" animate={false} className="!text-[10px]">
                           No GPS
                         </Stamp>
                       </span>

@@ -60,7 +60,7 @@ const AdminOverview = () => {
   const onDuty = stats ? (stats.status?.Working || 0) + (stats.status?.['Field Duty'] || 0) + (stats.status?.['On Break'] || 0) : 0;
 
   return (
-    <div className="animate-fade-up space-y-8">
+    <div className="space-y-8">
       <Masthead
         eyebrow="Control register"
         title={`${greeting()}, ${user?.name?.split(' ')[0] || 'Administrator'}`}
@@ -120,7 +120,7 @@ const AdminOverview = () => {
                   return (
                     <div
                       key={s}
-                      className={`${STATUS_META[s].dot} h-full border-r border-paper-50/70 transition-all duration-700 last:border-r-0`}
+                      className={`${STATUS_META[s].dot} h-full border-r border-paper-50/70 last:border-r-0`}
                       style={{ width: `${(count / total) * 100}%` }}
                       title={`${STATUS_META[s].label}: ${count}`}
                     />
@@ -155,13 +155,13 @@ const AdminOverview = () => {
           <div className="flex items-center justify-between border-b border-paper-100/10 px-5 py-3">
             <h2 className="text-[11px] font-bold uppercase tracking-[0.2em] text-brass-300">Today&apos;s arrivals</h2>
             <span className="flex items-center gap-1.5 font-mono text-[11px] text-crop-300">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-crop-400" /> LIVE
+              <span className="h-1.5 w-1.5 rounded-full bg-crop-400" /> LIVE
             </span>
           </div>
           {!stats ? (
             <div className="space-y-2 p-5">
               {[0, 1, 2].map((i) => (
-                <div key={i} className="h-10 animate-pulse rounded bg-paper-100/5" />
+                <div key={i} className="h-10 rounded bg-paper-100/5" />
               ))}
             </div>
           ) : !stats.recentCheckIns?.length ? (

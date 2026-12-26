@@ -108,7 +108,7 @@ export const PasswordInput = ({ label = 'Password', showStrength = false, icon: 
           <div className="flex gap-1.5">
             {[0, 1, 2, 3].map((i) => (
               <div key={i} className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
-                <div className={`h-full rounded-full transition-all duration-500 ${i < strength.score ? `w-full ${STRENGTH_COLORS[strength.score]}` : 'w-0'}`} />
+                <div className={`h-full rounded-full ${i < strength.score ? `w-full ${STRENGTH_COLORS[strength.score]}` : 'w-0'}`} />
               </div>
             ))}
           </div>

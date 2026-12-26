@@ -122,7 +122,7 @@ const AdminsPage = () => {
   };
 
   return (
-    <div className="animate-fade-up space-y-6">
+    <div className="space-y-6">
       <Masthead
         eyebrow="Register of administrators"
         title="Administrators"

@@ -31,7 +31,7 @@ export const Seal = ({ size = 40, className = '', ring = 'GOVCONNECT · PUBLIC S
 
 export const Logo = ({ to = '/', compact = false, className = '', inverted = false }) => (
   <Link to={to} className={`group inline-flex items-center gap-3 ${className}`} aria-label="GovConnect home">
-    <Seal size={38} className="shrink-0 transition-transform duration-500 group-hover:rotate-[-12deg]" />
+    <Seal size={38} className="shrink-0" />
     {!compact && (
       <span className="leading-none">
         <span className={`block font-serif text-[21px] font-semibold tracking-tight ${inverted ? 'text-paper-50' : 'text-ink-900'}`}>GovConnect</span>

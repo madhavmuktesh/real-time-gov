@@ -421,7 +421,7 @@ const DutyCard = ({ profile, log, status, statusNote: initialNote, onStatusChang
           {/* Ruled progress line, ticked every hour-ish */}
           <div className="relative mt-4 h-3 border-x border-ink-900/30">
             <div className="absolute inset-x-0 top-1/2 h-px bg-ink-900/20" />
-            <div className="absolute left-0 top-1/2 h-[3px] -translate-y-1/2 bg-crop-500 transition-all duration-1000" style={{ width: `${progress}%` }} />
+            <div className="absolute left-0 top-1/2 h-[3px] -translate-y-1/2 bg-crop-500" style={{ width: `${progress}%` }} />
             {[25, 50, 75].map((t) => (
               <span key={t} className="absolute top-0 h-full w-px bg-ink-900/20" style={{ left: `${t}%` }} />
             ))}
@@ -470,7 +470,7 @@ const DutyCard = ({ profile, log, status, statusNote: initialNote, onStatusChang
                   aria-checked={active}
                   onClick={() => setSelected(value)}
                   className={`flex min-h-[92px] flex-col items-center justify-center gap-1.5 rounded-md border-[3px] px-1.5 py-3 text-center transition ${
-                    active ? `border-double ${INKED[tone]} -rotate-[2deg]` : 'border-dashed border-ink-900/15 bg-paper-50 text-ink-500 hover:border-ink-900/30 hover:text-ink-800'
+                    active ? `border-double ${INKED[tone]}` : 'border-dashed border-ink-900/15 bg-paper-50 text-ink-500 hover:border-ink-900/30 hover:text-ink-800'
                   }`}
                 >
                   <Icon className="h-5 w-5" />
@@ -606,7 +606,7 @@ const OfficerDashboard = () => {
 
   return (
     <div className="space-y-8">
-      <header className="animate-fade-up border-b-[3px] border-double border-ink-900/20 pb-6">
+      <header className="border-b-[3px] border-double border-ink-900/20 pb-6">
         <p className="eyebrow">Duty register</p>
         <h1 className="serif-title mt-2 text-3xl sm:text-5xl">
           {greeting()}, <em className="font-normal italic text-forest-700">{profile?.name?.split(' ')[0]}</em>

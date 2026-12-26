@@ -220,7 +220,7 @@ const OfficersPage = () => {
           aria-label={`Resend invite to ${o.name}`}
           title="Resend invite"
         >
-          <Send className={`h-4 w-4 ${resendingId === o._id ? 'animate-pulse' : ''}`} />
+          <Send className={`h-4 w-4 ${resendingId === o._id ? '' : ''}`} />
         </button>
       )}
       <button onClick={() => setDeleting(o)} className="flex h-10 w-10 items-center justify-center rounded-md text-ink-500 transition hover:bg-vermilion-50 hover:text-vermilion-700" aria-label={`Remove ${o.name}`} title="Remove">
@@ -230,7 +230,7 @@ const OfficersPage = () => {
   );
 
   return (
-    <div className="animate-fade-up space-y-6">
+    <div className="space-y-6">
       <Masthead
         eyebrow="Register of officers"
         title="Officers"
@@ -327,7 +327,7 @@ const OfficersPage = () => {
                       {isSuperAdmin && <td className="px-5 py-4 text-ink-600">{o.office?.officeName || '—'}</td>}
                       <td className="px-5 py-4">
                         <div className="flex flex-col items-start gap-1.5">
-                          {o.activated ? <StatusBadge status={o.currentStatus} /> : <Stamp tone="brass" animate={false} className="!rotate-[-3deg] !px-2 !py-0.5 !text-[10px]">Pending</Stamp>}
+                          {o.activated ? <StatusBadge status={o.currentStatus} /> : <Stamp tone="brass" animate={false} className="!px-2 !py-0.5 !text-[10px]">Pending</Stamp>}
                           {o.lastLoginAt && <span className="text-[11px] text-ink-500">Last login {timeAgo(o.lastLoginAt)}</span>}
                         </div>
                       </td>
@@ -355,7 +355,7 @@ const OfficersPage = () => {
                   {renderActions(o)}
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2 pl-10 text-xs text-ink-600">
-                  {o.activated ? <StatusBadge status={o.currentStatus} /> : <Stamp tone="brass" animate={false} className="!rotate-[-3deg] !px-2 !py-0.5 !text-[10px]">Pending</Stamp>}
+                  {o.activated ? <StatusBadge status={o.currentStatus} /> : <Stamp tone="brass" animate={false} className="!px-2 !py-0.5 !text-[10px]">Pending</Stamp>}
                   <span>
                     {o.designation} · {o.department}
                   </span>

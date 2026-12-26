@@ -147,7 +147,7 @@ const OfficeMap = ({ offices, selectedId, onSelect }) => {
 
         {/* Mobile preview card */}
         {previewOffice && (
-          <div className="absolute inset-x-3 bottom-3 z-[600] animate-fade-up rounded-lg border border-ink-900/15 bg-paper-50 p-4 shadow-card-hover lg:hidden">
+          <div className="absolute inset-x-3 bottom-3 z-[600] rounded-lg border border-ink-900/15 bg-paper-50 p-4 shadow-card-hover lg:hidden">
             <div className="flex items-start gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-forest-700">
                 <Building2 className="h-5 w-5 text-paper-50" />

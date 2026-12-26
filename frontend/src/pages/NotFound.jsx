@@ -18,7 +18,7 @@ const NotFound = () => {
       </div>
 
       <main className="flex flex-1 items-center justify-center px-4 py-10">
-        <article className="relative w-full max-w-xl animate-fade-up overflow-hidden rounded-xl border border-ink-900/15 bg-paper-50 shadow-[0_24px_48px_-32px_rgba(29,29,25,.45)]">
+        <article className="relative w-full max-w-xl overflow-hidden rounded-xl border border-ink-900/15 bg-paper-50 shadow-[0_24px_48px_-32px_rgba(29,29,25,.45)]">
           <div className="flex items-center justify-between border-b border-ink-900/10 bg-paper-200/60 px-6 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-600">
             <span>Public notice</span>
             <span>Ref. No. 404</span>

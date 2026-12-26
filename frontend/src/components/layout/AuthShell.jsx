@@ -31,7 +31,7 @@ const AuthShell = ({ eyebrow, title, subtitle, icon: Icon, accent = 'brand', hig
 
           <Logo inverted />
 
-          <div className="relative max-w-md animate-fade-up">
+          <div className="relative max-w-md">
             <Seal size={112} className="mb-8 drop-shadow-[0_6px_0_rgba(0,0,0,.25)] [@media(max-height:860px)]:hidden" />
             {eyebrow && <p className={`mb-3 text-[11px] font-bold uppercase tracking-[0.24em] ${form.accent}`}>{eyebrow}</p>}
             <h2 className="font-serif text-4xl font-semibold leading-[1.08] tracking-tight xl:text-5xl">
@@ -71,7 +71,7 @@ const AuthShell = ({ eyebrow, title, subtitle, icon: Icon, accent = 'brand', hig
           </div>
 
           <div className="flex flex-1 items-center justify-center py-10">
-            <div className="w-full max-w-[460px] animate-fade-up">
+            <div className="w-full max-w-[460px]">
               <div className="overflow-hidden rounded-xl border border-ink-900/15 bg-paper-50 shadow-[0_1px_0_rgba(29,29,25,.06),0_24px_48px_-32px_rgba(29,29,25,.45)]">
                 {/* Form header band */}
                 <div className="flex items-center justify-between border-b border-ink-900/10 bg-paper-200/60 px-6 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-600">

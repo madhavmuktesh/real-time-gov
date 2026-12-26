@@ -20,7 +20,7 @@ export const Alert = ({ type = 'info', title, children, onClose, className = '' 
   if (!children && !title) return null;
   const { icon: Icon, cls } = ALERT[type];
   return (
-    <div role={type === 'error' ? 'alert' : 'status'} className={`flex animate-fade-in items-start gap-3 rounded-xl border px-4 py-3 text-sm ${cls} ${className}`}>
+    <div role={type === 'error' ? 'alert' : 'status'} className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${cls} ${className}`}>
       <Icon className="mt-0.5 h-[18px] w-[18px] shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">
         {title && <p className="font-semibold">{title}</p>}
@@ -39,9 +39,7 @@ export const Alert = ({ type = 'info', title, children, onClose, className = '' 
 export const Spinner = ({ className = 'h-5 w-5' }) => <Loader2 className={`animate-spin text-brand-600 ${className}`} aria-label="Loading" />;
 
 export const Skeleton = ({ className = '' }) => (
-  <div className={`relative overflow-hidden rounded-lg bg-slate-200/70 ${className}`}>
-    <div className="absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-white/70 to-transparent" />
-  </div>
+  <div className={`rounded-lg bg-ink-200/60 ${className}`} aria-hidden />
 );
 
 export const PageLoader = ({ label = 'Loading…' }) => (
@@ -59,7 +57,6 @@ export const LiveDot = ({ status, size = 'h-2.5 w-2.5' }) => {
   const meta = statusMeta(status);
   return (
     <span className={`relative inline-flex shrink-0 ${size}`}>
-      {meta.live && <span className={`absolute inline-flex h-full w-full animate-ping2 rounded-full opacity-60 ${meta.dot}`} />}
       <span className={`relative inline-flex rounded-full ${size} ${meta.dot}`} />
     </span>
   );

@@ -3,13 +3,13 @@ import { Loader2 } from 'lucide-react';
 
 // Classic, solid buttons with a pressed bottom edge — like an enamel key.
 const VARIANTS = {
-  primary: 'bg-forest-700 text-paper-50 shadow-[0_2px_0_0_#0b1d12] hover:bg-forest-800 active:translate-y-[1px] active:shadow-[0_1px_0_0_#0b1d12]',
+  primary: 'bg-forest-700 text-paper-50 shadow-[0_2px_0_0_#0b1d12] hover:bg-forest-800 active:shadow-[0_1px_0_0_#0b1d12]',
   secondary:
-    'border border-ink-900/20 bg-paper-50 text-ink-900 shadow-[0_2px_0_0_rgba(29,29,25,.12)] hover:border-ink-900/35 hover:bg-white active:translate-y-[1px] active:shadow-none',
+    'border border-ink-900/20 bg-paper-50 text-ink-900 shadow-[0_2px_0_0_rgba(29,29,25,.12)] hover:border-ink-900/35 hover:bg-white active:shadow-none',
   ghost: 'text-ink-700 hover:bg-ink-900/5 hover:text-ink-900',
   danger: 'border border-vermilion-200 bg-vermilion-50 text-vermilion-700 hover:border-vermilion-300 hover:bg-vermilion-100',
-  success: 'bg-crop-600 text-paper-50 shadow-[0_2px_0_0_#334318] hover:bg-crop-700 active:translate-y-[1px] active:shadow-[0_1px_0_0_#334318]',
-  solidDanger: 'bg-vermilion-600 text-paper-50 shadow-[0_2px_0_0_#592623] hover:bg-vermilion-700 active:translate-y-[1px]',
+  success: 'bg-crop-600 text-paper-50 shadow-[0_2px_0_0_#334318] hover:bg-crop-700 active:shadow-[0_1px_0_0_#334318]',
+  solidDanger: 'bg-vermilion-600 text-paper-50 shadow-[0_2px_0_0_#592623] hover:bg-vermilion-700',
 };
 
 const SIZES = {

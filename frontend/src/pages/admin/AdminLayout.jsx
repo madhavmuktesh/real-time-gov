@@ -75,7 +75,7 @@ const AdminLayout = () => {
       <TricolourBar />
       <div className="flex items-start justify-between px-5 pb-6 pt-6">
         <Link to="/admin" className="group flex items-center gap-3">
-          <Seal size={44} className="shrink-0 rounded-full ring-1 ring-brass-300/40 transition-transform duration-500 group-hover:rotate-[-12deg]" />
+          <Seal size={44} className="shrink-0 rounded-full ring-1 ring-brass-300/40" />
           <span className="leading-tight">
             <span className="block font-serif text-xl font-semibold text-paper-50">GovConnect</span>
             <span className="block text-[10px] font-bold uppercase tracking-[0.22em] text-brass-300">Administration</span>
@@ -152,9 +152,9 @@ const AdminLayout = () => {
       {/* Mobile drawer */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 animate-fade-in bg-slate-900/40 backdrop-blur-sm" onClick={() => setDrawerOpen(false)} aria-hidden />
+          <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={() => setDrawerOpen(false)} aria-hidden />
           {/* Any link tap inside the drawer navigates, so close it */}
-          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] animate-slide-in-right bg-forest-900" onClick={(e) => e.target.closest('a') && setDrawerOpen(false)}>
+          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-forest-900" onClick={(e) => e.target.closest('a') && setDrawerOpen(false)}>
             {sidebar}
           </aside>
         </div>

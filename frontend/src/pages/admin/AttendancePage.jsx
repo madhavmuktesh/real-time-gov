@@ -119,7 +119,7 @@ const AttendancePage = () => {
   const comments = (l) => (l.comments || '').split(' | ').filter(Boolean);
 
   return (
-    <div className="animate-fade-up space-y-6">
+    <div className="space-y-6">
       <Masthead
         eyebrow="Muster roll"
         title="Attendance"
@@ -212,7 +212,7 @@ const AttendancePage = () => {
                               )}
                             </div>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-forest-700"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-crop-500" />On shift</span>
+                            <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-forest-700"><span className="h-1.5 w-1.5 rounded-full bg-crop-500" />On shift</span>
                           )}
                         </td>
                         <td className="px-5 py-4 font-mono text-ink-700 tabular">{formatDuration(l.checkInTime, l.actualCheckOut || now)}</td>

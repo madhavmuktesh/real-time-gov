@@ -34,14 +34,14 @@ export const Modal = ({ open, onClose, title, description, children, footer, siz
 
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-end justify-center p-0 sm:items-center sm:p-4">
-      <div className="absolute inset-0 animate-fade-in bg-slate-900/40 backdrop-blur-sm" onClick={onClose} aria-hidden />
+      <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={onClose} aria-hidden />
       <div
         ref={panelRef}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        className={`glass relative flex max-h-[92vh] w-full ${size} animate-scale-in flex-col rounded-t-3xl shadow-2xl outline-none focus-visible:ring-0 sm:rounded-3xl`}
+        className={`glass relative flex max-h-[92vh] w-full ${size} flex-col rounded-t-3xl shadow-2xl outline-none focus-visible:ring-0 sm:rounded-3xl`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-5">
           <div className="min-w-0">

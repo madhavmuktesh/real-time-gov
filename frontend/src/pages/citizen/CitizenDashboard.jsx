@@ -191,7 +191,7 @@ const LiveLamp = ({ connected }) => (
     }`}
   >
     <span className="relative flex h-2 w-2">
-      {connected && <span className="absolute inline-flex h-full w-full animate-ping2 rounded-full bg-crop-300 opacity-70" />}
+      {connected && <span className="absolute inline-flex h-full w-full rounded-full bg-crop-300 opacity-70" />}
       <span className={`relative inline-flex h-2 w-2 rounded-full ${connected ? 'bg-crop-300' : 'bg-ink-400'}`} />
     </span>
     {connected ? 'Live' : 'Reconnecting'}
@@ -466,7 +466,7 @@ const CitizenDashboard = () => {
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         {/* Register title page */}
-        <header className={`mb-8 animate-fade-up ${selectedId ? 'hidden lg:block' : ''}`}>
+        <header className={`mb-8 ${selectedId ? 'hidden lg:block' : ''}`}>
           <div className="flex flex-wrap items-end justify-between gap-3 border-b-[3px] border-double border-ink-900/25 pb-5">
             <div className="min-w-0">
               <p className="eyebrow">Citizen&apos;s register</p>
@@ -603,7 +603,7 @@ const CitizenDashboard = () => {
                 ) : (
                   <>
                     {/* Title plate */}
-                    <article className="glass animate-fade-up overflow-hidden rounded-xl">
+                    <article className="glass overflow-hidden rounded-xl">
                       <div className="flex items-center justify-between gap-3 border-b border-ink-900/10 bg-paper-200/60 px-5 py-2">
                         <span className="truncate font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-600">
                           Register entry{office.location?.district ? ` · ${office.location.district}` : ''}

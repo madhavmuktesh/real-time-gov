@@ -32,7 +32,7 @@ const SettingsPage = () => {
   }, [user]);
 
   return (
-    <div className="animate-fade-up space-y-8">
+    <div className="space-y-8">
       <Masthead eyebrow="Particulars & security" title="Settings" subtitle="Your entry in the register, and how your access is protected." />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

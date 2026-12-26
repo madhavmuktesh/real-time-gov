@@ -44,7 +44,7 @@ export const ToastProvider = ({ children }) => {
         {toasts.map((t) => {
           const { icon: Icon, cls, bar } = STYLES[t.type];
           return (
-            <div key={t.id} className="glass pointer-events-auto relative flex w-full max-w-sm animate-slide-in-right items-start gap-3 overflow-hidden rounded-xl py-3.5 pl-4 pr-3">
+            <div key={t.id} className="glass pointer-events-auto relative flex w-full max-w-sm items-start gap-3 overflow-hidden rounded-xl py-3.5 pl-4 pr-3">
               <span className={`absolute inset-y-0 left-0 w-1 ${bar}`} />
               <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${cls}`} aria-hidden />
               <p className="flex-1 text-sm font-medium text-slate-800">{t.message}</p>

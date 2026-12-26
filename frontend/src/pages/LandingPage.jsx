@@ -31,21 +31,21 @@ const NOTICES = [
       { to: '/citizen/register', label: 'Register', primary: true },
       { to: '/citizen/login', label: 'Sign in' },
     ],
-    tilt: '-rotate-[0.6deg]',
+    tilt: '',
   },
   {
     no: 'II',
     title: 'For officers',
     text: 'Begin each shift with a GPS-verified, photographed check-in. Mark field duty or a break, and the public register updates at once.',
     actions: [{ to: '/officer/login', label: 'Officer sign-in', primary: true }],
-    tilt: 'rotate-[0.4deg]',
+    tilt: '',
   },
   {
     no: 'III',
     title: 'For administrators',
     text: 'Maintain offices and their locations, issue officer invitations, and audit daily attendance with photographs and shift records.',
     actions: [{ to: '/admin/login', label: 'Admin console', primary: true }],
-    tilt: '-rotate-[0.3deg]',
+    tilt: '',
   },
 ];
 
@@ -81,8 +81,8 @@ const BoardSkeleton = () => (
   <ul className="divide-y divide-paper-100/10" aria-hidden>
     {[0, 1, 2, 3, 4].map((i) => (
       <li key={i} className="flex items-center justify-between gap-4 py-3.5">
-        <span className="h-4 w-32 animate-pulse rounded bg-paper-100/10" />
-        <span className="h-6 w-40 animate-pulse rounded bg-paper-100/10" />
+        <span className="h-4 w-32 rounded bg-paper-100/10" />
+        <span className="h-6 w-40 rounded bg-paper-100/10" />
       </li>
     ))}
   </ul>
@@ -150,7 +150,7 @@ const DepartureBoard = ({ offices }) => {
           <p className="font-mono text-xl font-semibold tabular text-brass-200">{clock}</p>
           <p className="mt-1 inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.2em]">
             <span className="relative flex h-2 w-2">
-              {(connected || useSample) && <span className="absolute inline-flex h-full w-full animate-ping2 rounded-full bg-crop-400 opacity-70" />}
+              {(connected || useSample) && <span className="absolute inline-flex h-full w-full rounded-full bg-crop-400 opacity-70" />}
               <span className={`relative inline-flex h-2 w-2 rounded-full ${connected || useSample ? 'bg-crop-400' : 'bg-paper-100/30'}`} />
             </span>
             <span className={connected ? 'text-crop-300' : 'text-paper-100/50'}>{useSample ? 'Sample' : connected ? 'Live' : 'Connecting'}</span>
@@ -300,7 +300,7 @@ const LandingPage = () => {
       <main>
         {/* ---------- Lead story + live board ---------- */}
         <section className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:py-16">
-          <div className="min-w-0 animate-fade-up">
+          <div className="min-w-0">
             <p className="eyebrow">Leading today</p>
             <h2 className="serif-title mt-3 text-[40px] leading-[1.04] sm:text-6xl">
               Know who is at the desk <em className="font-normal italic text-forest-700">before</em> you leave home.
@@ -352,7 +352,7 @@ const LandingPage = () => {
             {NOTICES.map((n) => (
               <article
                 key={n.no}
-                className={`relative rounded-lg border border-ink-900/15 bg-paper-50 px-6 pb-6 pt-8 shadow-[0_1px_0_rgba(29,29,25,.06),0_18px_32px_-24px_rgba(29,29,25,.4)] transition-transform duration-300 hover:rotate-0 ${n.tilt}`}
+                className={`relative rounded-lg border border-ink-900/15 bg-paper-50 px-6 pb-6 pt-8 shadow-[0_1px_0_rgba(29,29,25,.06),0_18px_32px_-24px_rgba(29,29,25,.4)] transition-transform duration-300 ${n.tilt}`}
               >
                 {/* brass pin */}
                 <span className="absolute left-1/2 top-0 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border border-brass-700 bg-brass-400 shadow-[0_2px_0_rgba(0,0,0,.25)]" aria-hidden />

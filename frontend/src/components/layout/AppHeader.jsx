@@ -78,7 +78,7 @@ const AppHeader = ({ links = [], right }) => {
               </button>
 
               {open && (
-                <div role="menu" className="glass absolute right-0 mt-2 w-60 animate-scale-in overflow-hidden rounded-xl p-1.5 shadow-card-hover">
+                <div role="menu" className="glass absolute right-0 mt-2 w-60 overflow-hidden rounded-xl p-1.5 shadow-card-hover">
                   <div className="border-b border-ink-900/10 px-3 py-2.5">
                     <p className="truncate text-sm font-semibold text-ink-900">{user?.name}</p>
                     {user?.email && <p className="truncate text-xs text-ink-500">{user.email}</p>}

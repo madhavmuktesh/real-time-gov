@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Search,
   MapPin,
@@ -17,6 +17,8 @@ import {
   Radio,
   SearchX,
   Pin,
+  List,
+  Workflow,
 } from 'lucide-react';
 import api, { getErrorMessage } from '../../services/api';
 import { useOfficeLive } from '../../services/socket';
@@ -28,6 +30,10 @@ import { Card, Alert, Skeleton, LiveDot, StatusBadge, Badge, Avatar, EmptyState 
 import { Select } from '../../components/ui/Field';
 import Button from '../../components/ui/Button';
 import { useToast } from '../../components/ui/Toast';
+import OfficeFlowchart from '../../components/citizen/OfficeFlowchart';
+
+// Leaflet is only downloaded when a citizen actually opens the map view
+const OfficeMap = lazy(() => import('../../components/citizen/OfficeMap'));
 
 /* ---------- helpers ---------- */
 
@@ -72,7 +78,45 @@ const useDebounced = (value, delay = 300) => {
   return debounced;
 };
 
+const VIEW_KEY = 'gc_citizen_view';
+const VIEWS = [
+  { id: 'list', label: 'List', icon: List },
+  { id: 'flow', label: 'Flowchart', icon: Workflow },
+  { id: 'map', label: 'Map', icon: MapIcon },
+];
+
+const readView = () => {
+  try {
+    const v = localStorage.getItem(VIEW_KEY);
+    return VIEWS.some((x) => x.id === v) ? v : 'list';
+  } catch {
+    return 'list';
+  }
+};
+
 /* ---------- sub components ---------- */
+
+const ViewSwitcher = ({ view, onChange }) => (
+  <div role="tablist" aria-label="Office view" className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
+    {VIEWS.map(({ id, label, icon: Icon }) => (
+      <button
+        key={id}
+        role="tab"
+        aria-selected={view === id}
+        onClick={() => onChange(id)}
+        className={`flex h-9 items-center justify-center gap-1.5 rounded-lg text-[13px] font-semibold transition ${
+          view === id ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+        }`}
+      >
+        <Icon className="h-4 w-4 shrink-0" />
+        {label}
+      </button>
+    ))}
+  </div>
+);
+
+const MapFallback = () => <Skeleton className="h-[58vh] min-h-[340px] rounded-2xl lg:h-[calc(100vh-360px)] lg:min-h-[440px]" />;
+
 
 const OfficeListItem = ({ office, active, favorite, onSelect, onToggleFavorite }) => (
   <li>
@@ -162,7 +206,7 @@ const DetailSkeleton = () => (
         <Skeleton key={i} className="h-20 rounded-2xl" />
       ))}
     </div>
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-3 sm:grid-cols-2">
       {[0, 1, 2, 3, 4, 5].map((i) => (
         <Skeleton key={i} className="h-32 rounded-2xl" />
       ))}
@@ -192,6 +236,16 @@ const CitizenDashboard = () => {
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState(null);
   const [deptFilter, setDeptFilter] = useState('All');
+  const [view, setViewState] = useState(readView);
+
+  const setView = (next) => {
+    setViewState(next);
+    try {
+      localStorage.setItem(VIEW_KEY, next);
+    } catch {
+      /* storage unavailable — the choice just won't be remembered */
+    }
+  };
 
   const isSearching = Boolean(debouncedQuery || district || type);
 
@@ -353,10 +407,11 @@ const CitizenDashboard = () => {
           <p className="mt-2 text-slate-500">Find a government office and see who is available right now.</p>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
+        <div className={`grid gap-6 ${view === 'map' ? 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]' : 'lg:grid-cols-[380px_1fr]'}`}>
           {/* ---------- Left: search & list ---------- */}
           <section className={`min-w-0 space-y-4 ${selectedId ? 'hidden lg:block' : ''}`} aria-label="Find an office">
             <Card className="space-y-3 p-4">
+              <ViewSwitcher view={view} onChange={setView} />
               <div className="relative">
                 <Search className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-500" />
                 <input
@@ -389,7 +444,7 @@ const CitizenDashboard = () => {
               </div>
             </Card>
 
-            {!isSearching && pinnedWithCounts.length > 0 && (
+            {view === 'list' && !isSearching && pinnedWithCounts.length > 0 && (
               <Card className="p-4">
                 <h2 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-500">
                   <Pin className="h-4 w-4 text-amber-700" /> Pinned offices
@@ -404,7 +459,9 @@ const CitizenDashboard = () => {
 
             <Card className="p-4">
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">{isSearching ? 'Results' : 'All offices'}</h2>
+                <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">
+                  {view === 'flow' ? 'Offices by location' : view === 'map' ? 'Offices on map' : isSearching ? 'Results' : 'All offices'}
+                </h2>
                 {!listLoading && <span className="text-xs text-slate-500">{offices.length} found</span>}
               </div>
               <Alert type="error">{listError}</Alert>
@@ -416,8 +473,14 @@ const CitizenDashboard = () => {
                 </div>
               ) : offices.length === 0 ? (
                 <EmptyState icon={SearchX} title="No offices found" description="Try a different name, village or district." className="py-8" />
+              ) : view === 'flow' ? (
+                <OfficeFlowchart key={searchKey} offices={offices} selectedId={selectedId} onSelect={selectOffice} />
+              ) : view === 'map' ? (
+                <Suspense fallback={<MapFallback />}>
+                  <OfficeMap offices={offices} selectedId={selectedId} onSelect={selectOffice} />
+                </Suspense>
               ) : (
-                <ul className="max-h-[60vh] space-y-2 overflow-y-auto pr-1 lg:max-h-[calc(100vh-420px)] lg:min-h-[240px]">
+                <ul className="space-y-2 lg:max-h-[calc(100vh-420px)] lg:min-h-[240px] lg:overflow-y-auto lg:pr-1">
                   {offices.map((o) => (
                     <OfficeListItem
                       key={o._id}
@@ -580,7 +643,7 @@ const CitizenDashboard = () => {
                             <h3 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-500">
                               <Radio className="h-4 w-4 text-accent-700" /> {dept}
                             </h3>
-                            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                            <div className={`grid gap-3 sm:grid-cols-2 ${view === 'map' ? '' : 'xl:grid-cols-3'}`}>
                               {detail.departments[dept].map((o) => (
                                 <OfficerCard key={o._id} officer={o} />
                               ))}

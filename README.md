@@ -6,6 +6,7 @@ GovConnect shows citizens **which government officers are available right now**,
 
 **Citizens**
 - Search offices by name, department, district, mandal, village or PIN code
+- Three ways to browse: **List**, **Flowchart** (State → District → Mandal → Village → Office, with live counts at every level) and **Map** (pins coloured by availability, "Near me")
 - Live roster grouped by department: Available / Field Duty / On Break / Off Duty, with public status notes
 - Instant updates over WebSockets (no refresh), plus a live connection indicator
 - Office details: timings, open/closed indicator, phone, email, website, map link
@@ -65,9 +66,11 @@ If `EMAIL_USER` / `EMAIL_PASS` (a Gmail app password) are not set in development
 
 Admin console: `/admin/login`. Officer portal: `/officer/login`.
 
+The Map view uses OpenStreetMap's public tiles by default, which suit development and light use. For a busy production site, set `VITE_MAP_TILE_URL` (and `VITE_MAP_TILE_ATTRIBUTION`) to your own or a commercial tile provider.
+
 ## Tech stack
 
-- **Frontend:** React 19, React Router 7, Tailwind CSS, lucide-react, socket.io-client, Vite
+- **Frontend:** React 19, React Router 7, Tailwind CSS, Leaflet (OpenStreetMap), lucide-react, socket.io-client, Vite
 - **Backend:** Node.js, Express 5, MongoDB/Mongoose, Socket.IO, node-cron, Nodemailer
 
 ## Project structure

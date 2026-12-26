@@ -57,6 +57,27 @@
   }
 }
 
+/* Leaflet map: Tailwind's preflight sizes images responsively, which breaks map tiles */
+.leaflet-container img,
+.leaflet-container svg {
+  max-width: none !important;
+  max-height: none !important;
+}
+.leaflet-container {
+  font-family: inherit;
+}
+/* Seamless tiles on fractional display scaling (e.g. Windows at 125%): overlap
+   each tile by 1px and blend normally. Leaflet's default plus-lighter blend
+   would make the overlapping edges show up as bright grid lines. */
+.leaflet-container img.leaflet-tile {
+  width: 257px !important;
+  height: 257px !important;
+  mix-blend-mode: normal !important;
+}
+.leaflet-control-zoom a {
+  @apply !text-slate-700;
+}
+
 @layer utilities {
   .scrollbar-none {
     scrollbar-width: none;

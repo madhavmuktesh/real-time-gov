@@ -4,7 +4,8 @@ const v = require('../utils/validate');
 
 // Only these officer fields are ever exposed publicly (no email, password, tokens)
 const PUBLIC_OFFICER_FIELDS = 'name designation department currentStatus statusNote statusUpdatedAt';
-const OFFICE_LIST_FIELDS = 'officeName departmentMinistry officeType location.state location.district location.mandal location.village timings.workingHours';
+const OFFICE_LIST_FIELDS =
+  'officeName departmentMinistry officeType location.state location.district location.mandal location.village location.gpsCoordinates timings.workingHours';
 
 const optionalStr = (value, field) => (typeof value === 'string' ? v.str(value, field, { required: false, max: 100 }) : '');
 

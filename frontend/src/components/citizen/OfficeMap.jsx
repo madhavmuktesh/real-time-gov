@@ -1,0 +1,191 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { MapContainer, TileLayer, Marker, CircleMarker, useMap } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { LocateFixed, Loader2, X, ArrowRight, Building2, MapPinOff } from 'lucide-react';
+import { LiveDot } from '../ui/Feedback';
+
+const INDIA_CENTER = [20.5937, 78.9629];
+
+// OpenStreetMap's public tiles are fine for development and light use. For a
+// high-traffic deployment, point VITE_MAP_TILE_URL at your own or a commercial
+// tile server (see https://operations.osmfoundation.org/policies/tiles/).
+const TILE_URL = import.meta.env.VITE_MAP_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILE_ATTRIBUTION =
+  import.meta.env.VITE_MAP_TILE_ATTRIBUTION || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches;
+
+const hasGps = (o) => Number.isFinite(o.location?.gpsCoordinates?.lat) && Number.isFinite(o.location?.gpsCoordinates?.lng);
+
+// Pins are built from numbers and fixed class names only — never from office
+// text — so no user data is ever injected as HTML.
+const pinIcon = (available, active) => {
+  const color = available ? 'bg-emerald-500' : 'bg-slate-400';
+  const ring = active ? 'ring-4 ring-brand-500/40 scale-110' : 'ring-2 ring-white';
+  return L.divIcon({
+    className: '',
+    html: `<div class="relative flex h-9 w-9 -translate-y-1 items-center justify-center rounded-full ${color} ${ring} text-xs font-extrabold text-white shadow-lg transition-transform">${Number(available) || 0}<span class="absolute -bottom-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 ${color}"></span></div>`,
+    iconSize: [36, 44],
+    iconAnchor: [18, 40],
+  });
+};
+
+/** Keeps Leaflet's size in sync with its container (needed after the map was hidden on mobile). */
+const SizeWatcher = () => {
+  const map = useMap();
+  useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+  return null;
+};
+
+/** Frames the pins when the set of locations changes — not on every live count update. */
+const FitToOffices = ({ points }) => {
+  const map = useMap();
+  const lastKey = useRef('');
+  useEffect(() => {
+    const key = points.map((p) => p.join(',')).join('|');
+    if (!points.length || key === lastKey.current) return;
+    lastKey.current = key;
+    if (points.length === 1) map.setView(points[0], 14);
+    else map.fitBounds(points, { padding: [40, 40], maxZoom: 14 });
+  }, [map, points]);
+  return null;
+};
+
+const LocateButton = ({ onLocated }) => {
+  const map = useMap();
+  const [state, setState] = useState('idle');
+
+  const locate = () => {
+    if (!navigator.geolocation) return setState('error');
+    setState('loading');
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const here = [coords.latitude, coords.longitude];
+        onLocated(here);
+        map.flyTo(here, 13, { duration: 0.8 });
+        setState('idle');
+      },
+      () => setState('error'),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
+  return (
+    <button
+      onClick={locate}
+      className="absolute right-3 top-3 z-[500] inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-card transition hover:bg-slate-50"
+      title={state === 'error' ? 'Location unavailable — check browser permissions' : 'Show my location'}
+    >
+      {state === 'loading' ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className={`h-4 w-4 ${state === 'error' ? 'text-rose-500' : 'text-brand-600'}`} />}
+      <span className="hidden sm:inline">{state === 'error' ? 'Location blocked' : 'Near me'}</span>
+    </button>
+  );
+};
+
+/**
+ * Offices on an interactive map. Desktop: clicking a pin opens the office
+ * beside the map. Mobile: a preview card appears first so exploring the map
+ * doesn't keep navigating away.
+ */
+const OfficeMap = ({ offices, selectedId, onSelect }) => {
+  const [preview, setPreview] = useState(null);
+  const [me, setMe] = useState(null);
+
+  const mapped = useMemo(() => offices.filter(hasGps), [offices]);
+  const points = useMemo(() => mapped.map((o) => [o.location.gpsCoordinates.lat, o.location.gpsCoordinates.lng]), [mapped]);
+  const unmapped = offices.length - mapped.length;
+  const previewOffice = preview && mapped.find((o) => o._id === preview);
+
+  const handlePin = (office) => {
+    if (isDesktop()) onSelect(office._id);
+    else setPreview(office._id);
+  };
+
+  return (
+    <div>
+      {/* `isolate` keeps Leaflet's high z-index panes beneath the sticky header and modals */}
+      <div className="relative isolate h-[58vh] min-h-[340px] overflow-hidden rounded-2xl border border-slate-200 lg:h-[calc(100vh-360px)] lg:min-h-[440px]">
+        <MapContainer
+          center={points[0] || INDIA_CENTER}
+          zoom={points.length ? 12 : 5}
+          scrollWheelZoom={false}
+          className="h-full w-full bg-slate-100"
+          attributionControl
+        >
+          <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} maxZoom={19} />
+          <SizeWatcher />
+          <FitToOffices points={points} />
+          <LocateButton onLocated={setMe} />
+          {me && <CircleMarker center={me} radius={8} pathOptions={{ color: '#fff', weight: 3, fillColor: '#1f4fe0', fillOpacity: 1 }} />}
+          {mapped.map((o) => (
+            <Marker
+              key={o._id}
+              position={[o.location.gpsCoordinates.lat, o.location.gpsCoordinates.lng]}
+              icon={pinIcon(o.availableCount, o._id === selectedId || o._id === preview)}
+              title={o.officeName}
+              alt={o.officeName}
+              keyboard
+              eventHandlers={{ click: () => handlePin(o) }}
+            />
+          ))}
+        </MapContainer>
+
+        {/* Legend */}
+        <div className="pointer-events-none absolute bottom-3 left-3 z-[500] flex gap-3 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 text-[11px] font-semibold text-slate-600 shadow-card">
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Officers in
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-slate-400" /> None now
+          </span>
+        </div>
+
+        {/* Mobile preview card */}
+        {previewOffice && (
+          <div className="absolute inset-x-3 bottom-3 z-[600] animate-fade-up rounded-2xl border border-slate-200 bg-white p-4 shadow-card-hover lg:hidden">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50">
+                <Building2 className="h-5 w-5 text-brand-700" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="line-clamp-2 font-bold leading-snug text-slate-900">{previewOffice.officeName}</p>
+                <p className="truncate text-xs text-slate-500">{[previewOffice.location?.mandal, previewOffice.location?.district].filter(Boolean).join(', ')}</p>
+                <p className="mt-1.5 flex items-center gap-1.5 text-xs">
+                  <LiveDot status={previewOffice.availableCount ? 'Working' : 'Inactive'} size="h-2 w-2" />
+                  <span className={previewOffice.availableCount ? 'font-semibold text-emerald-700' : 'text-slate-500'}>
+                    {previewOffice.availableCount || 0} of {previewOffice.officerCount || 0} available
+                  </span>
+                </p>
+              </div>
+              <button onClick={() => setPreview(null)} className="-m-1 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close preview">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <button
+              onClick={() => {
+                setPreview(null);
+                onSelect(previewOffice._id);
+              }}
+              className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 text-sm font-semibold text-white shadow-glow transition hover:bg-brand-700"
+            >
+              View live roster <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {unmapped > 0 && (
+        <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
+          <MapPinOff className="h-3.5 w-3.5" />
+          {unmapped} office{unmapped > 1 ? 's' : ''} without a map location — switch to List or Flowchart to see {unmapped > 1 ? 'them' : 'it'}.
+        </p>
+      )}
+    </div>
+  );
+};
+
+export default OfficeMap;

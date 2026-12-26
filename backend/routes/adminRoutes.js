@@ -1,57 +1,43 @@
 const express = require('express');
 const router = express.Router();
-
-// Middleware
 const { protect, authorize } = require('../middleware/auth');
+const { authLimiter, signupLimiter } = require('../middleware/rateLimit');
+const office = require('../controllers/officeController');
+const admin = require('../controllers/adminController');
 
-// Controller Imports
-// (Notice we removed createOffice from this top block to prevent the collision)
-const { 
-  updateOffice, 
-  deleteOffice, 
-  getAllOfficesAdmin 
-} = require('../controllers/officeController');
+const anyAdmin = authorize('super_admin', 'office_admin');
+const superAdmin = authorize('super_admin');
 
-const { 
-  createAdmin, 
-  loginAdmin,
-  inviteOfficer,
-  createOffice // <-- We are keeping this new one!
-} = require('../controllers/adminController');
+// Public
+router.post('/login', authLimiter, admin.loginAdmin);
 
-// ==========================================
-// 1. PUBLIC ROUTES (No token required)
-// ==========================================
-router.post('/login', loginAdmin);
+// Everything below requires a valid admin session
+router.use(protect, anyAdmin);
 
-// ==========================================
-// ALL ROUTES BELOW REQUIRE A VALID JWT TOKEN
-// ==========================================
-router.use(protect);
+router.get('/me', admin.getMe);
+router.put('/password', authLimiter, admin.changePassword);
+router.get('/stats', admin.getStats);
 
-// ==========================================
-// 2. ADMIN USER MANAGEMENT
-// ==========================================
-// Only Super Admins can create other admins
-router.post('/users', authorize('super_admin'), createAdmin);
+// Admin accounts (super admin only)
+router.get('/users', superAdmin, admin.listAdmins);
+router.post('/users', superAdmin, admin.createAdmin);
+router.delete('/users/:id', superAdmin, admin.deleteAdmin);
 
-// Both Admin types can invite a new Officer
-router.post('/officers/invite', authorize('super_admin', 'office_admin'), inviteOfficer);
+// Officers (office admins are scoped to their own office inside the controller)
+router.get('/officers', admin.listOfficers);
+router.post('/officers/invite', signupLimiter, admin.inviteOfficer);
+router.post('/officers/:id/resend-invite', signupLimiter, admin.resendInvite);
+router.put('/officers/:id', admin.updateOfficer);
+router.delete('/officers/:id', admin.deleteOfficer);
 
+// Attendance
+router.get('/attendance', admin.listAttendance);
+router.get('/attendance/:id/photo', admin.getAttendancePhoto);
 
-// ==========================================
-// 3. INFRASTRUCTURE MANAGEMENT
-// ==========================================
-// Both Admin types can view the offices list
-router.get('/offices', authorize('super_admin', 'office_admin'), getAllOfficesAdmin);
-
-// Only Super Admins can build new physical offices in the database
-router.post('/offices', authorize('super_admin'), createOffice);
-
-// Both Admin types can update 
-router.put('/offices/:id', authorize('super_admin', 'office_admin'), updateOffice);
-
-// ONLY Super Admins can delete an entire office permanently
-router.delete('/offices/:id', authorize('super_admin'), deleteOffice);
+// Infrastructure
+router.get('/offices', office.getAllOfficesAdmin);
+router.post('/offices', superAdmin, office.createOffice);
+router.put('/offices/:id', office.updateOffice);
+router.delete('/offices/:id', superAdmin, office.deleteOffice);
 
 module.exports = router;

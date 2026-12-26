@@ -1,9 +1,18 @@
 const express = require('express');
 const router = express.Router();
-const { registerCitizen, loginCitizen } = require('../controllers/authController');
+const { protect, authorize } = require('../middleware/auth');
+const { authLimiter, signupLimiter } = require('../middleware/rateLimit');
+const c = require('../controllers/authController');
 
-// Open routes for Citizens
-router.post('/register', registerCitizen);
-router.post('/login', loginCitizen);
+// Public citizen auth
+router.post('/register', signupLimiter, c.registerCitizen);
+router.post('/login', authLimiter, c.loginCitizen);
+
+// Citizen-only
+router.use(protect, authorize('citizen'));
+router.get('/me', c.getMe);
+router.get('/favorites', c.getFavorites);
+router.put('/favorites/:officeId', c.toggleFavorite);
+router.put('/password', authLimiter, c.changePassword);
 
 module.exports = router;

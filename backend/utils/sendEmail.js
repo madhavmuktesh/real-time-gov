@@ -1,25 +1,37 @@
 const nodemailer = require('nodemailer');
+const { email: emailConfig, isProd } = require('../config/env');
 
-const sendEmail = async (options) => {
-  // 1. Create the transporter (The connection to Gmail)
-  const transporter = nodemailer.createTransport({
-    service: 'Gmail',
-    auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS,
-    },
+let transporter;
+const getTransporter = () => {
+  if (!transporter) {
+    transporter = nodemailer.createTransport({
+      service: 'Gmail',
+      auth: { user: emailConfig.user, pass: emailConfig.pass },
+    });
+  }
+  return transporter;
+};
+
+/**
+ * Sends an email. When SMTP is not configured in development, the email is
+ * logged to the console instead so invitation flows can still be tested.
+ * Returns true when the email was actually delivered.
+ */
+const sendEmail = async ({ email, subject, html, text }) => {
+  if (!emailConfig.user || !emailConfig.pass) {
+    if (isProd) throw new Error('Email service is not configured.');
+    console.log(`📧 [dev] Email to ${email} — ${subject}\n${text || html}`);
+    return false;
+  }
+
+  await getTransporter().sendMail({
+    from: `GovConnect <${emailConfig.user}>`,
+    to: email,
+    subject,
+    html,
+    text,
   });
-
-  // 2. Define the email options
-  const mailOptions = {
-    from: `GovConnect Admin Portal <${process.env.EMAIL_USER}>`,
-    to: options.email,
-    subject: options.subject,
-    html: options.html, // We use HTML so we can send pretty, clickable links!
-  };
-
-  // 3. Send the email
-  await transporter.sendMail(mailOptions);
+  return true;
 };
 
 module.exports = sendEmail;

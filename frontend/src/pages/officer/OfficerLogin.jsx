@@ -1,83 +1,78 @@
-import React, { useState, useContext } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { AuthContext } from '../../context/AuthContext';
-import api from '../../services/api';
+import { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { IdCard, LogIn, BadgeCheck, MapPinned, Camera, Radio, MailCheck } from 'lucide-react';
+import api, { getErrorMessage } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
+import AuthShell from '../../components/layout/AuthShell';
+import { Input, PasswordInput } from '../../components/ui/Field';
+import { Alert } from '../../components/ui/Feedback';
+import Button from '../../components/ui/Button';
+
+const HIGHLIGHTS = [
+  { icon: MapPinned, title: 'Geofenced check-in', text: 'Check in only when you are physically at your office.' },
+  { icon: Camera, title: 'Selfie verification', text: 'A quick photo confirms your attendance.' },
+  { icon: Radio, title: 'Live duty status', text: 'Let citizens know when you are on field duty or on a break.' },
+];
 
 const OfficerLogin = () => {
   const [employeeId, setEmployeeId] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
-  
-  const { login } = useContext(AuthContext);
+  const [loading, setLoading] = useState(false);
+  const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const handleLogin = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
-    setIsLoading(true);
-
+    setLoading(true);
     try {
-      const response = await api.post('/officers/login', { employeeId, password });
-      login(response.data.officer, response.data.token);
-      navigate('/officer/dashboard');
+      const { data } = await api.post('/officers/login', { employeeId: employeeId.trim(), password });
+      login(data.user, data.token);
+      navigate(location.state?.from || '/officer', { replace: true });
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to login. Check credentials.');
-    } finally {
-      setIsLoading(false);
+      setError(getErrorMessage(err));
+      setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-800 via-slate-700 to-indigo-900 px-4 font-sans">
-      <div className="max-w-md w-full bg-white/10 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/20 p-8 text-white">
-        
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-white/20 rounded-2xl mx-auto flex items-center justify-center mb-4 border border-white/30">
-            <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
-          </div>
-          <h2 className="text-3xl font-extrabold tracking-wide">Officer Portal</h2>
-          <p className="text-slate-300 mt-2 font-medium">Secured State Access</p>
-        </div>
-
-        {error && (
-          <div className="mb-6 p-4 bg-red-500/20 border border-red-500/50 text-red-200 rounded-xl text-sm font-medium backdrop-blur-sm">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleLogin} className="space-y-5">
-          <div>
-            <label className="block text-sm font-bold text-slate-300 mb-2 ml-1">Employee ID</label>
-            <input
-              type="text" required
-              className="w-full px-4 py-3 bg-slate-900/50 border border-white/20 rounded-xl focus:ring-2 focus:ring-indigo-400 outline-none transition-all shadow-inner text-white placeholder-slate-500"
-              placeholder="e.g., AP-REV-405"
-              value={employeeId} onChange={(e) => setEmployeeId(e.target.value)}
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-bold text-slate-300 mb-2 ml-1">Password</label>
-            <input
-              type="password" required
-              className="w-full px-4 py-3 bg-slate-900/50 border border-white/20 rounded-xl focus:ring-2 focus:ring-indigo-400 outline-none transition-all shadow-inner text-white placeholder-slate-500"
-              placeholder="••••••••"
-              value={password} onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-
-          <button
-            type="submit" disabled={isLoading}
-            className={`w-full py-3.5 px-4 text-white font-bold rounded-xl shadow-lg transition-all mt-6 border border-white/10 ${
-              isLoading ? 'bg-indigo-500/50 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-500 hover:shadow-indigo-500/20'
-            }`}
-          >
-            {isLoading ? 'Verifying Identity...' : 'Secure Login'}
-          </button>
-        </form>
-      </div>
-    </div>
+    <AuthShell
+      eyebrow="Officer portal"
+      title="Officer sign in"
+      subtitle="Secure access for government employees"
+      icon={BadgeCheck}
+      accent="teal"
+      highlights={HIGHLIGHTS}
+      footer={
+        <span className="inline-flex items-start gap-2 text-left">
+          <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent-300" />
+          <span>First time here? Use the activation link in the invitation email from your administrator to set your password.</span>
+        </span>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <Alert type="error">{error}</Alert>
+        <Input
+          label="Employee ID"
+          icon={IdCard}
+          value={employeeId}
+          onChange={(e) => setEmployeeId(e.target.value)}
+          placeholder="e.g. AP-REV-405"
+          autoComplete="username"
+          autoCapitalize="characters"
+          spellCheck={false}
+          maxLength={50}
+          required
+          autoFocus
+        />
+        <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+        <Button type="submit" variant="success" block size="lg" loading={loading} icon={LogIn}>
+          {loading ? 'Verifying…' : 'Sign in securely'}
+        </Button>
+      </form>
+    </AuthShell>
   );
 };
 

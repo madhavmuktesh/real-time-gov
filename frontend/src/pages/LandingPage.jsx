@@ -1,121 +1,323 @@
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  ArrowRight,
+  Building2,
+  Users,
+  Radio,
+  MapPinned,
+  Camera,
+  TimerReset,
+  ShieldCheck,
+  Smartphone,
+  Search,
+  UserCheck,
+  BadgeCheck,
+  LockKeyhole,
+  Activity,
+  Sparkles,
+} from 'lucide-react';
+import api from '../services/api';
+import { useAuth, homeFor } from '../context/AuthContext';
+import { AuroraBackground, Logo } from '../components/layout/Brand';
+import Button from '../components/ui/Button';
+import { Card, Skeleton, StatusBadge, Avatar, LiveDot } from '../components/ui/Feedback';
+
+const FEATURES = [
+  { icon: Radio, title: 'Real-time status', text: 'See who is available, on field duty or on break the moment it changes. No refreshing needed.' },
+  { icon: MapPinned, title: 'GPS geofenced check-in', text: 'Officers can only check in when they are physically at their office.' },
+  { icon: Camera, title: 'Selfie verification', text: 'Every check-in captures a live photo, so attendance cannot be faked.' },
+  { icon: TimerReset, title: 'Automatic check-out', text: 'Shifts close on their own at the declared end time, so the roster never goes stale.' },
+  { icon: ShieldCheck, title: 'Secure role-based access', text: 'Citizens, officers, office admins and super admins each see only what they should.' },
+  { icon: Smartphone, title: 'Built for mobile', text: 'Fast, responsive and touch-friendly on any phone, tablet or desktop.' },
+];
+
+const STEPS = [
+  { icon: Search, title: 'Find your office', text: 'Search by name, district, mandal, village or PIN code.' },
+  { icon: Activity, title: 'Check live availability', text: 'Browse the roster by department, with live status and notes.' },
+  { icon: UserCheck, title: 'Visit at the right time', text: 'Save favourites and go when the officer you need is in.' },
+];
+
+const PREVIEW = [
+  { name: 'Anitha Reddy', role: 'Mandal Revenue Officer', status: 'Working' },
+  { name: 'Ravi Kumar', role: 'Deputy Tahsildar', status: 'Field Duty' },
+  { name: 'Sameer Khan', role: 'Senior Assistant', status: 'On Break' },
+  { name: 'Lakshmi Devi', role: 'Village Revenue Officer', status: 'Working' },
+];
+
+const StatItem = ({ label, value, loading }) => (
+  <div className="px-4 py-5 text-center sm:px-6">
+    {loading ? <Skeleton className="mx-auto h-9 w-16" /> : <p className="text-3xl font-extrabold tracking-tight text-white tabular-nums sm:text-4xl">{value ?? '—'}</p>}
+    <p className="mt-1 text-xs font-medium uppercase tracking-wider text-slate-500 sm:text-[13px]">{label}</p>
+  </div>
+);
 
 const LandingPage = () => {
-  // This state controls what the user sees: 'selection', 'citizen', or 'employee'
-  const [view, setView] = useState('selection');
+  const { user } = useAuth();
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get('/public/stats')
+      .then(({ data }) => active && setStats(data))
+      .catch(() => {})
+      .finally(() => active && setLoading(false));
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-100 via-purple-50 to-teal-100 flex flex-col justify-center items-center p-4 font-sans">
-      
-      {/* Hero Section */}
-      <div className="text-center mb-12">
-        <h1 className="text-5xl md:text-6xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-teal-600 tracking-tight mb-4 drop-shadow-sm">
-          GovConnect
-        </h1>
-        <p className="text-lg text-slate-600 max-w-2xl mx-auto font-medium">
-          The next-generation public governance portal. Real-time transparency, secured for both citizens and officials.
-        </p>
-      </div>
+    <div className="relative min-h-screen overflow-x-hidden">
+      <AuroraBackground />
 
-      <div className="max-w-4xl w-full">
-        
-        {/* VIEW 1: The Initial Selection */}
-        {view === 'selection' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            
-            {/* Citizen Selection Button */}
-            <button 
-              onClick={() => setView('citizen')}
-              className="bg-white/40 backdrop-blur-xl rounded-3xl shadow-xl border border-white/60 p-10 flex flex-col items-center text-center hover:bg-white/60 hover:-translate-y-2 transition-all duration-300 group cursor-pointer"
-            >
-              <div className="w-24 h-24 bg-indigo-100/80 rounded-full flex items-center justify-center mb-6 shadow-inner border border-white/50 group-hover:scale-110 transition-transform duration-300">
-                <svg className="w-12 h-12 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+      {/* Nav */}
+      <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-ink-950/60 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+          <Logo />
+          <nav className="flex items-center gap-1 sm:gap-2" aria-label="Main">
+            <a href="#features" className="hidden rounded-lg px-3 py-2 text-sm font-medium text-slate-400 transition hover:text-white md:inline-flex">
+              Features
+            </a>
+            <a href="#how" className="hidden rounded-lg px-3 py-2 text-sm font-medium text-slate-400 transition hover:text-white md:inline-flex">
+              How it works
+            </a>
+            {user ? (
+              <Button to={homeFor(user.role)} size="sm" iconRight={ArrowRight}>
+                Open dashboard
+              </Button>
+            ) : (
+              <>
+                <Link to="/officer/login" className="hidden rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white sm:inline-flex">
+                  Officer sign in
+                </Link>
+                <Button to="/citizen/login" size="sm" variant="secondary">
+                  Sign in
+                </Button>
+              </>
+            )}
+          </nav>
+        </div>
+      </header>
+
+      <main>
+        {/* Hero */}
+        <section className="mx-auto grid max-w-7xl items-center gap-14 px-4 pb-16 pt-14 sm:px-6 sm:pt-20 lg:grid-cols-[1.1fr_.9fr] lg:pb-24">
+          <div className="animate-fade-up">
+            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-semibold text-emerald-300">
+              <LiveDot status="Working" size="h-2 w-2" /> Live public service transparency
+            </span>
+            <h1 className="mt-6 text-[2.6rem] font-extrabold leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-7xl">
+              Know who&apos;s in <br className="hidden sm:block" />
+              <span className="text-gradient">before you go.</span>
+            </h1>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-400">
+              GovConnect shows which government officers are available right now, in real time. No more wasted trips, no more guessing. Just
+              transparent, accountable public service.
+            </p>
+            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+              <Button to="/citizen/register" size="lg" iconRight={ArrowRight}>
+                Find an office
+              </Button>
+              <Button to="/officer/login" size="lg" variant="secondary" icon={BadgeCheck}>
+                Officer sign in
+              </Button>
+            </div>
+            <p className="mt-6 flex items-center gap-2 text-sm text-slate-500">
+              <LockKeyhole className="h-4 w-4 text-emerald-400" /> Free for citizens · Secure by design
+            </p>
+          </div>
+
+          {/* Live roster preview */}
+          <div className="relative mx-auto w-full max-w-md animate-fade-up [animation-delay:150ms] lg:max-w-none">
+            <div className="absolute -inset-6 rounded-[2rem] bg-brand-gradient opacity-20 blur-3xl" aria-hidden />
+            <Card className="relative animate-float rounded-3xl p-5 sm:p-6">
+              <div className="flex items-start justify-between gap-3 border-b border-white/[0.06] pb-4">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Mandal Revenue Office</p>
+                  <p className="mt-1 truncate text-lg font-bold text-white">Tenali, Guntur</p>
+                </div>
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                  <LiveDot status="Working" size="h-1.5 w-1.5" /> Live
+                </span>
               </div>
-              <h2 className="text-3xl font-bold text-slate-800 mb-2">Citizen Portal</h2>
-              <p className="text-slate-600 font-medium">Click here to access public services</p>
-            </button>
-
-            {/* Employee Selection Button */}
-            <button 
-              onClick={() => setView('employee')}
-              className="bg-white/40 backdrop-blur-xl rounded-3xl shadow-xl border border-white/60 p-10 flex flex-col items-center text-center hover:bg-white/60 hover:-translate-y-2 transition-all duration-300 group cursor-pointer"
-            >
-              <div className="w-24 h-24 bg-teal-100/80 rounded-full flex items-center justify-center mb-6 shadow-inner border border-white/50 group-hover:scale-110 transition-transform duration-300">
-                <svg className="w-12 h-12 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+              <ul className="mt-4 space-y-2.5">
+                {PREVIEW.map((p, i) => (
+                  <li
+                    key={p.name}
+                    className="flex animate-fade-up items-center gap-3 rounded-xl border border-white/[0.05] bg-white/[0.02] p-3"
+                    style={{ animationDelay: `${300 + i * 120}ms` }}
+                  >
+                    <Avatar name={p.name} size="h-10 w-10 text-xs" status={p.status} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-white">{p.name}</p>
+                      <p className="truncate text-xs text-slate-500">{p.role}</p>
+                    </div>
+                    <StatusBadge status={p.status} />
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-4 text-center text-xs text-slate-500">Updated just now · Revenue department</p>
+            </Card>
+            <div className="glass absolute -bottom-5 -left-3 hidden animate-float items-center gap-2.5 rounded-2xl px-4 py-3 [animation-delay:-3s] sm:flex">
+              <MapPinned className="h-5 w-5 text-accent-300" />
+              <div>
+                <p className="text-xs font-semibold text-white">Checked in on-site</p>
+                <p className="text-[11px] text-slate-500">within 100 m geofence</p>
               </div>
-              <h2 className="text-3xl font-bold text-slate-800 mb-2">Employee Portal</h2>
-              <p className="text-slate-600 font-medium">Click here for official login</p>
-            </button>
-
-          </div>
-        )}
-
-        {/* VIEW 2: Citizen Options (Login & Register) */}
-        {view === 'citizen' && (
-          <div className="max-w-md mx-auto bg-white/40 backdrop-blur-xl rounded-3xl shadow-xl border border-white/60 p-8 flex flex-col items-center text-center">
-            
-            <button 
-              onClick={() => setView('selection')} 
-              className="self-start text-indigo-600 font-bold mb-6 hover:text-indigo-800 flex items-center transition-colors"
-            >
-              ← Back to Selection
-            </button>
-            
-            <div className="w-20 h-20 bg-indigo-100/80 rounded-2xl flex items-center justify-center mb-6 shadow-inner border border-white/50">
-              <svg className="w-10 h-10 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
-            </div>
-            
-            <h2 className="text-2xl font-bold text-slate-800 mb-2">Public Citizen</h2>
-            <p className="text-slate-600 mb-8">Search local government offices and view real-time official availability instantly.</p>
-            
-            <div className="w-full space-y-4">
-              <Link to="/citizen/login" className="block w-full py-4 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md hover:shadow-lg transition-all text-lg">
-                Citizen Login
-              </Link>
-              <Link to="/citizen/register" className="block w-full py-4 px-4 bg-white/60 hover:bg-white/80 text-indigo-700 font-bold rounded-xl border border-white shadow-sm transition-all text-lg">
-                Create New Account
-              </Link>
             </div>
           </div>
-        )}
+        </section>
 
-        {/* VIEW 3: Employee Options (Login Only) */}
-        {view === 'employee' && (
-          <div className="max-w-md mx-auto bg-white/40 backdrop-blur-xl rounded-3xl shadow-xl border border-white/60 p-8 flex flex-col items-center text-center">
-            
-            <button 
-              onClick={() => setView('selection')} 
-              className="self-start text-teal-600 font-bold mb-6 hover:text-teal-800 flex items-center transition-colors"
-            >
-              ← Back to Selection
-            </button>
-            
-            <div className="w-20 h-20 bg-teal-100/80 rounded-2xl flex items-center justify-center mb-6 shadow-inner border border-white/50">
-              <svg className="w-10 h-10 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+        {/* Stats strip */}
+        <section className="mx-auto max-w-5xl px-4 sm:px-6" aria-label="Live platform statistics">
+          <Card className="grid grid-cols-2 divide-white/[0.06] rounded-3xl md:grid-cols-4 md:divide-x [&>*:nth-child(-n+2)]:border-b [&>*:nth-child(-n+2)]:border-white/[0.06] md:[&>*:nth-child(-n+2)]:border-b-0">
+            <StatItem label="Offices listed" value={stats?.offices} loading={loading} />
+            <StatItem label="Officers registered" value={stats?.officers} loading={loading} />
+            <StatItem label="Available now" value={stats?.workingNow} loading={loading} />
+            <StatItem label="On field duty" value={stats?.onFieldDuty} loading={loading} />
+          </Card>
+        </section>
+
+        {/* Portals */}
+        <section className="mx-auto max-w-7xl px-4 py-24 sm:px-6" aria-labelledby="portals-title">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-300">One platform, three portals</p>
+            <h2 id="portals-title" className="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+              Choose how you connect
+            </h2>
+          </div>
+          <div className="mt-12 grid gap-5 md:grid-cols-3">
+            <Card hover className="group flex flex-col p-7">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-violet-500 shadow-glow">
+                <Users className="h-6 w-6 text-white" />
+              </div>
+              <h3 className="mt-6 text-xl font-bold text-white">Citizens</h3>
+              <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-400">Search offices near you and check, in real time, who is available before you make the trip.</p>
+              <div className="mt-7 flex gap-2">
+                <Button to="/citizen/register" size="sm" iconRight={ArrowRight}>
+                  Create account
+                </Button>
+                <Button to="/citizen/login" size="sm" variant="ghost">
+                  Sign in
+                </Button>
+              </div>
+            </Card>
+            <Card hover className="group flex flex-col p-7">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-accent-400 to-emerald-400 shadow-glow-teal">
+                <BadgeCheck className="h-6 w-6 text-white" />
+              </div>
+              <h3 className="mt-6 text-xl font-bold text-white">Officers</h3>
+              <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-400">Check in with GPS and a selfie, share your live duty status, and keep a clean attendance record.</p>
+              <div className="mt-7">
+                <Button to="/officer/login" size="sm" variant="success" iconRight={ArrowRight}>
+                  Officer sign in
+                </Button>
+              </div>
+            </Card>
+            <Card hover className="group flex flex-col p-7">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-fuchsia-500">
+                <ShieldCheck className="h-6 w-6 text-white" />
+              </div>
+              <h3 className="mt-6 text-xl font-bold text-white">Administrators</h3>
+              <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-400">Manage offices, invite officers, review attendance and monitor live operations across your jurisdiction.</p>
+              <div className="mt-7">
+                <Button to="/admin/login" size="sm" variant="secondary" iconRight={ArrowRight}>
+                  Admin console
+                </Button>
+              </div>
+            </Card>
+          </div>
+        </section>
+
+        {/* Features */}
+        <section id="features" className="scroll-mt-20 border-y border-white/[0.06] bg-ink-900/30 py-24" aria-labelledby="features-title">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <div className="mx-auto max-w-2xl text-center">
+              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-accent-300">Features</p>
+              <h2 id="features-title" className="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+                Accountability, <span className="text-gradient">built in</span>
+              </h2>
+              <p className="mt-4 text-slate-400">Every part of GovConnect is designed to make public service trustworthy and easy to use.</p>
             </div>
-            
-            <h2 className="text-2xl font-bold text-slate-800 mb-2">Government Employee</h2>
-            <p className="text-slate-600 mb-8">Securely manage your daily attendance, GPS check-ins, and live duty status.</p>
-            
-            <div className="w-full">
-              <Link to="/officer/login" className="block w-full py-4 px-4 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl shadow-md hover:shadow-lg transition-all text-lg">
-                Secure Employee Login
-              </Link>
+            <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {FEATURES.map(({ icon: Icon, title, text }) => (
+                <Card key={title} hover className="p-6">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-gradient-to-br from-brand-500/20 to-accent-500/10">
+                    <Icon className="h-5 w-5 text-brand-300" />
+                  </div>
+                  <h3 className="mt-5 font-bold text-white">{title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-400">{text}</p>
+                </Card>
+              ))}
             </div>
           </div>
-        )}
-        {/* Subtle Admin Footer Link */}
-      <div className="absolute bottom-6 w-full text-center">
-        <Link 
-          to="/admin/login" 
-          className="text-slate-400 text-sm font-medium hover:text-slate-600 transition-colors"
-        >
-          Authorized Personnel Only | Admin Console
-        </Link>
-      </div>
+        </section>
 
-      </div>
+        {/* How it works */}
+        <section id="how" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-24 sm:px-6" aria-labelledby="how-title">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-300">How it works</p>
+            <h2 id="how-title" className="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+              Three steps to a wasted-trip-free visit
+            </h2>
+          </div>
+          <ol className="relative mt-14 grid gap-8 md:grid-cols-3">
+            <div className="absolute left-[16%] right-[16%] top-7 hidden h-px bg-gradient-to-r from-brand-500/0 via-brand-400/40 to-accent-400/0 md:block" aria-hidden />
+            {STEPS.map(({ icon: Icon, title, text }, i) => (
+              <li key={title} className="relative text-center">
+                <div className="relative mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-gradient shadow-glow">
+                  <Icon className="h-6 w-6 text-white" />
+                  <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-ink-950 bg-white text-xs font-extrabold text-ink-950">
+                    {i + 1}
+                  </span>
+                </div>
+                <h3 className="mt-6 text-lg font-bold text-white">{title}</h3>
+                <p className="mx-auto mt-2 max-w-xs text-sm text-slate-400">{text}</p>
+              </li>
+            ))}
+          </ol>
+
+          <Card className="relative mt-20 overflow-hidden rounded-3xl p-8 text-center sm:p-12">
+            <div className="pointer-events-none absolute inset-0 bg-brand-gradient opacity-[0.12]" aria-hidden />
+            <Sparkles className="relative mx-auto h-8 w-8 text-accent-300" />
+            <h2 className="relative mt-4 text-2xl font-extrabold text-white sm:text-3xl">Ready to see your local office live?</h2>
+            <p className="relative mx-auto mt-3 max-w-lg text-slate-400">Create a free citizen account in under a minute.</p>
+            <div className="relative mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+              <Button to="/citizen/register" size="lg" iconRight={ArrowRight}>
+                Get started free
+              </Button>
+              <Button to="/citizen/login" size="lg" variant="secondary">
+                I already have an account
+              </Button>
+            </div>
+          </Card>
+        </section>
+      </main>
+
+      {/* Footer */}
+      <footer className="border-t border-white/[0.06]">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-4 py-10 sm:flex-row sm:px-6">
+          <div className="flex flex-col items-center gap-2 sm:items-start">
+            <Logo />
+            <p className="text-sm text-slate-500">Transparent, real-time public services.</p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-slate-400">
+            <Link to="/citizen/login" className="transition hover:text-white">
+              Citizens
+            </Link>
+            <Link to="/officer/login" className="transition hover:text-white">
+              Officers
+            </Link>
+            <Link to="/admin/login" className="inline-flex items-center gap-1.5 transition hover:text-white">
+              <Building2 className="h-4 w-4" /> Admin console
+            </Link>
+          </div>
+          <p className="text-xs text-slate-600">© {new Date().getFullYear()} GovConnect</p>
+        </div>
+      </footer>
     </div>
   );
 };

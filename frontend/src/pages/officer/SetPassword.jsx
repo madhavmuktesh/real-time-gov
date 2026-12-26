@@ -1,74 +1,102 @@
-import React, { useState } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
-import api from '../../services/api';
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { KeyRound, ShieldCheck, CheckCircle2, LinkIcon, MapPinned, Camera, Radio, ArrowRight } from 'lucide-react';
+import api, { getErrorMessage } from '../../services/api';
+import { passwordStrength } from '../../lib/format';
+import AuthShell from '../../components/layout/AuthShell';
+import { PasswordInput } from '../../components/ui/Field';
+import { Alert } from '../../components/ui/Feedback';
+import Button from '../../components/ui/Button';
+
+const HIGHLIGHTS = [
+  { icon: MapPinned, title: 'Geofenced check-in', text: 'Check in only when you are physically at your office.' },
+  { icon: Camera, title: 'Selfie verification', text: 'A quick photo confirms your attendance.' },
+  { icon: Radio, title: 'Live duty status', text: 'Let citizens know when you are on field duty or on a break.' },
+];
 
 const SetPassword = () => {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
-  const [password, setPassword] = useState('');
+  const [form, setForm] = useState({ password: '', confirm: '' });
   const [error, setError] = useState(null);
-  const [success, setSuccess] = useState(false);
-  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
+  const [employeeId, setEmployeeId] = useState(null);
+  const [done, setDone] = useState(false);
+
+  const set = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+  const mismatch = form.confirm && form.password !== form.confirm;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
+    if (!passwordStrength(form.password).meetsPolicy) return setError('Password must be at least 8 characters and include letters and numbers.');
+    if (form.password !== form.confirm) return setError('Passwords do not match.');
 
-    if (!token) {
-      setError('Invalid or missing setup token.');
-      return;
-    }
-
+    setLoading(true);
     try {
-      await api.post('/officers/set-password', { token, password });
-      setSuccess(true);
+      const { data } = await api.post('/officers/set-password', { token, password: form.password });
+      setEmployeeId(data.employeeId);
+      setDone(true);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to set password.');
+      setError(getErrorMessage(err));
+    } finally {
+      setLoading(false);
     }
   };
 
-  if (success) {
+  const shell = { eyebrow: 'Account activation', accent: 'teal', highlights: HIGHLIGHTS, backTo: '/officer/login' };
+
+  if (!token) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-indigo-50 p-4 text-center">
-        <div className="bg-white p-8 rounded-2xl shadow-xl max-w-sm w-full">
-          <h2 className="text-2xl font-bold text-emerald-600 mb-4">Password Set!</h2>
-          <p className="mb-6">
-            Your account is now active. You can log in using your Employee ID.
-          </p>
-          <button
-            onClick={() => navigate('/officer/login')}
-            className="w-full py-3 bg-indigo-600 text-white rounded-xl font-bold"
-          >
-            Go to Login
-          </button>
+      <AuthShell {...shell} title="Invalid setup link" subtitle="This activation link is incomplete" icon={LinkIcon}>
+        <div className="space-y-5">
+          <Alert type="error" title="No activation token found">
+            Open the link exactly as it appears in your invitation email, or ask your administrator to resend the invite.
+          </Alert>
+          <Button to="/officer/login" variant="secondary" block>
+            Go to officer sign in
+          </Button>
         </div>
-      </div>
+      </AuthShell>
+    );
+  }
+
+  if (done) {
+    return (
+      <AuthShell {...shell} title="You're all set!" subtitle="Your officer account is now active" icon={CheckCircle2}>
+        <div className="space-y-6 text-center">
+          <div className="rounded-2xl border border-emerald-400/20 bg-emerald-500/[0.06] p-5">
+            <p className="text-sm text-slate-400">Sign in with your Employee ID</p>
+            {employeeId && <p className="mt-2 font-mono text-2xl font-semibold tracking-wide text-white">{employeeId}</p>}
+          </div>
+          <Button to="/officer/login" variant="success" block size="lg" iconRight={ArrowRight}>
+            Continue to sign in
+          </Button>
+        </div>
+      </AuthShell>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-indigo-50 p-4">
-      <div className="bg-white p-8 rounded-2xl shadow-xl max-w-md w-full">
-        <h2 className="text-2xl font-bold mb-6">Set Your Password</h2>
-        {error && <p className="text-red-500 mb-4">{error}</p>}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <input
-            type="password"
-            required
-            placeholder="New Password"
-            className="w-full p-3 border rounded-xl"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <button
-            type="submit"
-            className="w-full py-3 bg-teal-600 text-white rounded-xl font-bold"
-          >
-            Activate Account
-          </button>
-        </form>
-      </div>
-    </div>
+    <AuthShell {...shell} title="Activate your account" subtitle="Choose a strong password to finish setup" icon={KeyRound}>
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <Alert type="error">{error}</Alert>
+        <PasswordInput label="New password" name="password" value={form.password} onChange={set} required showStrength autoComplete="new-password" autoFocus />
+        <PasswordInput
+          label="Confirm password"
+          name="confirm"
+          value={form.confirm}
+          onChange={set}
+          required
+          autoComplete="new-password"
+          error={mismatch ? 'Passwords do not match.' : undefined}
+        />
+        <Button type="submit" variant="success" block size="lg" loading={loading} icon={ShieldCheck}>
+          {loading ? 'Activating…' : 'Activate account'}
+        </Button>
+        <p className="text-center text-xs text-slate-500">Activation links expire after 48 hours and work only once.</p>
+      </form>
+    </AuthShell>
   );
 };
 

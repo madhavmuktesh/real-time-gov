@@ -10,10 +10,10 @@ export const Card = ({ as: Tag = 'div', className = '', hover = false, children,
 
 /* ---------- Alert ---------- */
 const ALERT = {
-  error: { icon: AlertCircle, cls: 'border-rose-400/30 bg-rose-500/10 text-rose-200' },
-  success: { icon: CheckCircle2, cls: 'border-emerald-400/30 bg-emerald-500/10 text-emerald-200' },
-  warning: { icon: TriangleAlert, cls: 'border-amber-400/30 bg-amber-500/10 text-amber-200' },
-  info: { icon: Info, cls: 'border-brand-400/30 bg-brand-500/10 text-indigo-200' },
+  error: { icon: AlertCircle, cls: 'border-rose-200 bg-rose-50 text-rose-800' },
+  success: { icon: CheckCircle2, cls: 'border-emerald-200 bg-emerald-50 text-emerald-800' },
+  warning: { icon: TriangleAlert, cls: 'border-amber-200 bg-amber-50 text-amber-800' },
+  info: { icon: Info, cls: 'border-brand-200 bg-brand-50 text-brand-800' },
 };
 
 export const Alert = ({ type = 'info', title, children, onClose, className = '' }) => {
@@ -27,7 +27,7 @@ export const Alert = ({ type = 'info', title, children, onClose, className = '' 
         {children && <div className={title ? 'mt-0.5 opacity-90' : ''}>{children}</div>}
       </div>
       {onClose && (
-        <button onClick={onClose} className="-m-1 rounded-md p-1 opacity-70 transition hover:bg-white/10 hover:opacity-100" aria-label="Dismiss">
+        <button onClick={onClose} className="-m-1 rounded-md p-1 opacity-70 transition hover:bg-black/5 hover:opacity-100" aria-label="Dismiss">
           <X className="h-4 w-4" />
         </button>
       )}
@@ -36,21 +36,21 @@ export const Alert = ({ type = 'info', title, children, onClose, className = '' 
 };
 
 /* ---------- Loading ---------- */
-export const Spinner = ({ className = 'h-5 w-5' }) => <Loader2 className={`animate-spin text-brand-300 ${className}`} aria-label="Loading" />;
+export const Spinner = ({ className = 'h-5 w-5' }) => <Loader2 className={`animate-spin text-brand-600 ${className}`} aria-label="Loading" />;
 
 export const Skeleton = ({ className = '' }) => (
-  <div className={`relative overflow-hidden rounded-lg bg-white/[0.05] ${className}`}>
-    <div className="absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-white/[0.06] to-transparent" />
+  <div className={`relative overflow-hidden rounded-lg bg-slate-200/70 ${className}`}>
+    <div className="absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-white/70 to-transparent" />
   </div>
 );
 
 export const PageLoader = ({ label = 'Loading…' }) => (
   <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4" role="status">
     <div className="relative h-12 w-12">
-      <div className="absolute inset-0 rounded-full border-2 border-white/10" />
-      <div className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-brand-400 border-r-accent-400" />
+      <div className="absolute inset-0 rounded-full border-[3px] border-slate-200" />
+      <div className="absolute inset-0 animate-spin rounded-full border-[3px] border-transparent border-r-accent-500 border-t-brand-600" />
     </div>
-    <p className="text-sm font-medium text-slate-400">{label}</p>
+    <p className="text-sm font-medium text-slate-500">{label}</p>
   </div>
 );
 
@@ -77,35 +77,35 @@ export const StatusBadge = ({ status, className = '' }) => {
 
 export const Badge = ({ tone = 'slate', className = '', children }) => {
   const tones = {
-    slate: 'border-white/10 bg-white/[0.04] text-slate-300',
-    brand: 'border-brand-400/30 bg-brand-500/10 text-indigo-200',
-    teal: 'border-accent-400/30 bg-accent-500/10 text-teal-200',
-    amber: 'border-amber-400/30 bg-amber-500/10 text-amber-200',
-    rose: 'border-rose-400/30 bg-rose-500/10 text-rose-200',
-    emerald: 'border-emerald-400/30 bg-emerald-500/10 text-emerald-200',
+    slate: 'border-slate-200 bg-slate-100 text-slate-700',
+    brand: 'border-brand-200 bg-brand-50 text-brand-700',
+    teal: 'border-accent-200 bg-accent-50 text-accent-700',
+    amber: 'border-amber-200 bg-amber-50 text-amber-800',
+    rose: 'border-rose-200 bg-rose-50 text-rose-700',
+    emerald: 'border-emerald-200 bg-emerald-50 text-emerald-700',
   };
   return <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider ${tones[tone]} ${className}`}>{children}</span>;
 };
 
 /* ---------- Avatar ---------- */
 const AVATAR_GRADIENTS = [
-  'from-indigo-500 to-violet-500',
-  'from-teal-500 to-emerald-500',
-  'from-sky-500 to-indigo-500',
-  'from-fuchsia-500 to-pink-500',
-  'from-amber-500 to-orange-500',
-  'from-cyan-500 to-teal-500',
+  'from-brand-600 to-brand-400',
+  'from-accent-600 to-emerald-400',
+  'from-sky-600 to-brand-400',
+  'from-violet-600 to-fuchsia-400',
+  'from-amber-500 to-orange-400',
+  'from-cyan-600 to-accent-400',
 ];
 
 export const Avatar = ({ name = '', size = 'h-11 w-11 text-sm', status, className = '' }) => {
   const hash = [...name].reduce((acc, c) => acc + c.charCodeAt(0), 0);
   return (
     <div className={`relative shrink-0 ${className}`}>
-      <div className={`flex items-center justify-center rounded-xl bg-gradient-to-br font-bold text-white shadow-lg ${AVATAR_GRADIENTS[hash % AVATAR_GRADIENTS.length]} ${size}`}>
+      <div className={`flex items-center justify-center rounded-xl bg-gradient-to-br font-bold text-white shadow-sm ${AVATAR_GRADIENTS[hash % AVATAR_GRADIENTS.length]} ${size}`}>
         {initials(name)}
       </div>
       {status && (
-        <span className="absolute -bottom-1 -right-1 flex rounded-full border-[3px] border-ink-900 bg-ink-900">
+        <span className="absolute -bottom-1 -right-1 flex rounded-full border-[3px] border-white bg-white">
           <LiveDot status={status} size="h-2.5 w-2.5" />
         </span>
       )}
@@ -116,14 +116,11 @@ export const Avatar = ({ name = '', size = 'h-11 w-11 text-sm', status, classNam
 /* ---------- Empty state ---------- */
 export const EmptyState = ({ icon: Icon = Info, title, description, action, className = '' }) => (
   <div className={`flex flex-col items-center justify-center px-6 py-14 text-center ${className}`}>
-    <div className="relative mb-5">
-      <div className="absolute inset-0 rounded-2xl bg-brand-500/20 blur-xl" />
-      <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl border border-white/10 bg-ink-800">
-        <Icon className="h-7 w-7 text-brand-300" aria-hidden />
-      </div>
+    <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-brand-100 bg-brand-50">
+      <Icon className="h-7 w-7 text-brand-600" aria-hidden />
     </div>
-    <h3 className="text-lg font-bold text-white">{title}</h3>
-    {description && <p className="mt-1.5 max-w-sm text-sm text-slate-400">{description}</p>}
+    <h3 className="text-lg font-bold text-slate-900">{title}</h3>
+    {description && <p className="mt-1.5 max-w-sm text-sm text-slate-500">{description}</p>}
     {action && <div className="mt-6">{action}</div>}
   </div>
 );
@@ -131,24 +128,23 @@ export const EmptyState = ({ icon: Icon = Info, title, description, action, clas
 /* ---------- Stat card ---------- */
 export const StatCard = ({ icon: Icon, label, value, hint, tone = 'brand', className = '' }) => {
   const tones = {
-    brand: 'from-brand-500/20 text-brand-300',
-    teal: 'from-accent-500/20 text-accent-300',
-    emerald: 'from-emerald-500/20 text-emerald-300',
-    amber: 'from-amber-500/20 text-amber-300',
-    sky: 'from-sky-500/20 text-sky-300',
-    rose: 'from-rose-500/20 text-rose-300',
+    brand: 'bg-brand-50 text-brand-600 ring-brand-100',
+    teal: 'bg-accent-50 text-accent-600 ring-accent-100',
+    emerald: 'bg-emerald-50 text-emerald-600 ring-emerald-100',
+    amber: 'bg-amber-50 text-amber-600 ring-amber-100',
+    sky: 'bg-sky-50 text-sky-600 ring-sky-100',
+    rose: 'bg-rose-50 text-rose-600 ring-rose-100',
   };
   return (
-    <Card className={`relative overflow-hidden p-5 ${className}`}>
-      <div className={`pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-gradient-to-br to-transparent blur-2xl ${tones[tone]}`} />
-      <div className="relative flex items-start justify-between gap-3">
+    <Card className={`p-5 ${className}`}>
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[13px] font-medium text-slate-400">{label}</p>
-          <p className="mt-2 text-3xl font-extrabold tracking-tight text-white tabular-nums">{value ?? '—'}</p>
+          <p className="text-[13px] font-semibold text-slate-500">{label}</p>
+          <p className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 tabular-nums">{value ?? '—'}</p>
           {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
         </div>
         {Icon && (
-          <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-gradient-to-br to-white/[0.02] ${tones[tone]}`}>
+          <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ${tones[tone]}`}>
             <Icon className="h-5 w-5" aria-hidden />
           </div>
         )}

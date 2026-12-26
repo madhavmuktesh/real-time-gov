@@ -1,8 +1,8 @@
 export const STATUS_META = {
-  Working: { label: 'Available', dot: 'bg-emerald-400', text: 'text-emerald-300', chip: 'bg-emerald-500/10 border-emerald-400/30 text-emerald-300', live: true },
-  'Field Duty': { label: 'Field Duty', dot: 'bg-amber-400', text: 'text-amber-300', chip: 'bg-amber-500/10 border-amber-400/30 text-amber-300', live: true },
-  'On Break': { label: 'On Break', dot: 'bg-sky-400', text: 'text-sky-300', chip: 'bg-sky-500/10 border-sky-400/30 text-sky-300', live: true },
-  Inactive: { label: 'Off Duty', dot: 'bg-slate-500', text: 'text-slate-400', chip: 'bg-slate-500/10 border-slate-500/30 text-slate-400', live: false },
+  Working: { label: 'Available', dot: 'bg-emerald-500', text: 'text-emerald-700', chip: 'bg-emerald-50 border-emerald-200 text-emerald-700', live: true },
+  'Field Duty': { label: 'Field Duty', dot: 'bg-amber-500', text: 'text-amber-700', chip: 'bg-amber-50 border-amber-200 text-amber-800', live: true },
+  'On Break': { label: 'On Break', dot: 'bg-sky-500', text: 'text-sky-700', chip: 'bg-sky-50 border-sky-200 text-sky-700', live: true },
+  Inactive: { label: 'Off Duty', dot: 'bg-slate-400', text: 'text-slate-500', chip: 'bg-slate-100 border-slate-200 text-slate-600', live: false },
 };
 
 export const statusMeta = (status) => STATUS_META[status] || STATUS_META.Inactive;

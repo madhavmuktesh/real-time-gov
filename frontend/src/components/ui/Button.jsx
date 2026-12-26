@@ -2,13 +2,12 @@ import { Link } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 
 const VARIANTS = {
-  primary:
-    'bg-brand-gradient text-white shadow-glow hover:brightness-110 hover:shadow-[0_0_0_1px_rgba(129,140,248,.4),0_14px_44px_-10px_rgba(99,102,241,.75)]',
-  secondary: 'border border-white/10 bg-white/[0.04] text-slate-100 hover:border-white/20 hover:bg-white/[0.08]',
-  ghost: 'text-slate-300 hover:bg-white/[0.06] hover:text-white',
-  danger: 'border border-rose-400/30 bg-rose-500/10 text-rose-300 hover:border-rose-400/50 hover:bg-rose-500/20',
-  success: 'bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-glow-teal hover:brightness-110',
-  solidDanger: 'bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-[0_10px_40px_-10px_rgba(244,63,94,.6)] hover:brightness-110',
+  primary: 'bg-brand-600 text-white shadow-glow hover:bg-brand-700',
+  secondary: 'border border-slate-300 bg-white text-slate-800 shadow-sm hover:border-slate-400 hover:bg-slate-50',
+  ghost: 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+  danger: 'border border-rose-200 bg-rose-50 text-rose-700 hover:border-rose-300 hover:bg-rose-100',
+  success: 'bg-emerald-600 text-white shadow-glow-teal hover:bg-emerald-700',
+  solidDanger: 'bg-rose-600 text-white shadow-[0_8px_24px_-8px_rgba(225,29,72,.5)] hover:bg-rose-700',
 };
 
 const SIZES = {

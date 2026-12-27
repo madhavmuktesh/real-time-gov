@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, Building2, ClipboardCheck, ShieldCheck, Settings, LogOut, Menu, X } from 'lucide-react';
+import { LayoutDashboard, Users, Building2, ClipboardCheck, Flag, ShieldCheck, Settings, LogOut, Menu, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import { AuroraBackground, Seal, TricolourBar } from '../../components/layout/Brand';
@@ -46,6 +46,7 @@ const AdminLayout = () => {
     { to: '/admin/officers', label: 'Officers', icon: Users },
     { to: '/admin/offices', label: isSuperAdmin ? 'Offices' : 'My Office', icon: Building2 },
     { to: '/admin/attendance', label: 'Muster Roll', icon: ClipboardCheck },
+    { to: '/admin/reports', label: 'Citizen Reports', icon: Flag },
   ];
   const administration = [...(isSuperAdmin ? [{ to: '/admin/admins', label: 'Administrators', icon: ShieldCheck }] : []), { to: '/admin/settings', label: 'Settings', icon: Settings }];
 

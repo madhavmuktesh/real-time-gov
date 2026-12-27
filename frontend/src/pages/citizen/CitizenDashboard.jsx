@@ -27,6 +27,7 @@ import AppHeader from '../../components/layout/AppHeader';
 import { AuroraBackground, Seal } from '../../components/layout/Brand';
 import { Card, Alert, Skeleton, LiveDot, EmptyState } from '../../components/ui/Feedback';
 import { FlapStatus } from '../../components/ui/Classic';
+import { ReportAbsence, ReportWarning } from '../../components/citizen/AbsenceReport';
 import { Select } from '../../components/ui/Field';
 import Button from '../../components/ui/Button';
 import { useToast } from '../../components/ui/Toast';
@@ -284,6 +285,12 @@ const BoardRow = ({ officer, wide }) => {
         <FlapStatus status={officer.currentStatus} />
         <p className="truncate font-serif text-sm italic text-brass-200">{note ? `“${note}”` : <span className="text-paper-100/25">—</span>}</p>
         <p className="text-right font-mono text-[11px] text-paper-100/55">{since}</p>
+        {officer.currentStatus === 'Working' && (
+          <div className="col-span-full -mt-1">
+            <ReportWarning reports={officer.absenceReports} tone="dark" />
+            <ReportAbsence officer={officer} tone="dark" />
+          </div>
+        )}
       </li>
     );
   }
@@ -299,6 +306,8 @@ const BoardRow = ({ officer, wide }) => {
       </div>
       <FlapStatus status={officer.currentStatus} className="mt-1.5" />
       {note && <p className="mt-2 font-serif text-sm italic leading-snug text-brass-200">“{note}”</p>}
+      {officer.currentStatus === 'Working' && <ReportWarning reports={officer.absenceReports} tone="dark" />}
+      <ReportAbsence officer={officer} tone="dark" />
     </li>
   );
 };
@@ -503,7 +512,10 @@ const CitizenDashboard = () => {
         Object.entries(prev.departments).map(([dept, list]) => [
           dept,
           list.map((o) =>
-            o._id === payload.officerId ? { ...o, currentStatus: payload.status, statusNote: payload.statusNote, statusUpdatedAt: payload.statusUpdatedAt } : o
+            // A status change is the officer's answer to any open report
+            o._id === payload.officerId
+              ? { ...o, currentStatus: payload.status, statusNote: payload.statusNote, statusUpdatedAt: payload.statusUpdatedAt, absenceReports: null }
+              : o
           ),
         ])
       ),
@@ -517,6 +529,16 @@ const CitizenDashboard = () => {
         offices: r.offices.map((o) => (o._id === payload.officeId ? { ...o, availableCount: Math.max(0, o.availableCount + delta) } : o)),
       }));
     }
+  }, (payload) => {
+    const absenceReports = payload.count ? { count: payload.count, lastAt: payload.lastAt } : null;
+    setDetail((prev) =>
+      prev && {
+        ...prev,
+        departments: Object.fromEntries(
+          Object.entries(prev.departments).map(([dept, list]) => [dept, list.map((o) => (o._id === payload.officerId ? { ...o, absenceReports } : o))])
+        ),
+      }
+    );
   });
 
   const toggleFavorite = async (officeId) => {

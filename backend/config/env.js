@@ -4,6 +4,12 @@ const dotenv = require('dotenv');
 
 dotenv.config({ quiet: true });
 
+// Some networks hand Node an unusable resolver (e.g. 127.0.0.1), which breaks
+// the SRV lookup behind mongodb+srv:// URIs. Allow overriding it.
+if (process.env.DNS_SERVERS) {
+  require('dns').setServers(process.env.DNS_SERVERS.split(',').map((s) => s.trim()).filter(Boolean));
+}
+
 const required = ['MONGO_URI', 'JWT_SECRET'];
 const missing = required.filter((key) => !process.env[key]);
 if (missing.length) {
@@ -34,6 +40,8 @@ module.exports = {
   // Number of reverse proxies in front of the app (for correct client IPs in rate limiting)
   trustProxy: Number(process.env.TRUST_PROXY) || 0,
   geofenceRadiusMeters: Number(process.env.GEOFENCE_RADIUS_M) || 100,
+  // How close a citizen must be to the office to report an absent officer
+  reportRadiusMeters: Number(process.env.REPORT_RADIUS_M) || 300,
   email: {
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS,

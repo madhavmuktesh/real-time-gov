@@ -14,5 +14,6 @@ router.get('/me', c.getMe);
 router.get('/favorites', c.getFavorites);
 router.put('/favorites/:officeId', c.toggleFavorite);
 router.put('/password', authLimiter, c.changePassword);
+router.post('/reports', c.reportAbsence);
 
 module.exports = router;

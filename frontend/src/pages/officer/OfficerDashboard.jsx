@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, RefreshCcw, MapPin, Clock, LogIn, LogOut, Briefcase, Navigation, Coffee, Send, Timer, ShieldCheck, PenLine } from 'lucide-react';
 import api, { getErrorMessage } from '../../services/api';
-import { formatDuration, formatTime, greeting, toLocalInputValue, statusMeta } from '../../lib/format';
+import { formatDuration, formatTime, greeting, toLocalInputValue, statusMeta, timeAgo } from '../../lib/format';
+import { useOfficeLive } from '../../services/socket';
 import { Card, Alert, PageLoader } from '../../components/ui/Feedback';
 import { Input, Textarea } from '../../components/ui/Field';
 import Button from '../../components/ui/Button';
@@ -582,6 +583,15 @@ const OfficerDashboard = () => {
     load();
   }, [load]);
 
+  // Citizens at the office can report this officer as "not at desk" while shown Available
+  const officeId = profile?.office?._id || null;
+  const myId = profile?._id;
+  useOfficeLive(officeId, null, (payload) => {
+    if (payload.officerId === myId) {
+      setProfile((p) => ({ ...p, absenceReports: payload.count ? { count: payload.count, lastAt: payload.lastAt } : null }));
+    }
+  });
+
   const retry = () => {
     setError(null);
     setLoading(true);
@@ -618,6 +628,14 @@ const OfficerDashboard = () => {
         </p>
       </header>
 
+      {log && profile.currentStatus === 'Working' && profile.absenceReports?.count > 0 && (
+        <Alert type="warning" title="A citizen at the office could not find you at your desk">
+          {profile.absenceReports.count === 1 ? 'One report' : `${profile.absenceReports.count} reports`}, latest {timeAgo(profile.absenceReports.lastAt)}. Citizens can see
+          this on your public listing. If you have stepped out, set your status to Field Duty or On Break below — that clears the warning. Reports are reviewed by your
+          office administrator.
+        </Alert>
+      )}
+
       <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
         <div className="min-w-0">
           {log ? (
@@ -628,7 +646,7 @@ const OfficerDashboard = () => {
               status={profile.currentStatus === 'Inactive' ? 'Working' : profile.currentStatus}
               statusNote={profile.statusNote}
               onLogChange={setLog}
-              onStatusChange={(currentStatus, statusNote) => setProfile((p) => ({ ...p, currentStatus, statusNote }))}
+              onStatusChange={(currentStatus, statusNote) => setProfile((p) => ({ ...p, currentStatus, statusNote, absenceReports: null }))}
               onCheckedOut={() => {
                 setLog(null);
                 setProfile((p) => ({ ...p, currentStatus: 'Inactive', statusNote: '' }));

@@ -16,15 +16,18 @@ export const getSocket = () => {
 };
 
 /**
- * Subscribe to live officer status changes for one office.
+ * Subscribe to live officer status changes for one office, and optionally to
+ * citizens' "not at desk" reports ({ officerId, count, lastAt }).
  * Returns the connection state so the UI can show a "Live" indicator.
  */
-export const useOfficeLive = (officeId, onStatus) => {
+export const useOfficeLive = (officeId, onStatus, onReports) => {
   const [connected, setConnected] = useState(() => Boolean(socket?.connected));
   // Always invoke the latest handler so callers can read fresh state
   const handlerRef = useRef(onStatus);
+  const reportsRef = useRef(onReports);
   useEffect(() => {
     handlerRef.current = onStatus;
+    reportsRef.current = onReports;
   });
 
   useEffect(() => {
@@ -37,19 +40,24 @@ export const useOfficeLive = (officeId, onStatus) => {
     };
     const drop = () => setConnected(false);
     const handle = (payload) => {
-      if (payload.officeId === officeId) handlerRef.current(payload);
+      if (payload.officeId === officeId) handlerRef.current?.(payload);
+    };
+    const handleReports = (payload) => {
+      if (payload.officeId === officeId) reportsRef.current?.(payload);
     };
 
     if (s.connected) join();
     s.on('connect', join); // Re-join after reconnects
     s.on('disconnect', drop);
     s.on('officer:status', handle);
+    s.on('officer:reports', handleReports);
 
     return () => {
       s.emit('office:leave', officeId);
       s.off('connect', join);
       s.off('disconnect', drop);
       s.off('officer:status', handle);
+      s.off('officer:reports', handleReports);
     };
   }, [officeId]);
 

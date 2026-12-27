@@ -74,6 +74,7 @@ The whole flow, start to finish:
 - **Live duty board** for each office. Every officer shows as *Available*, *Field Duty*, *On Break* or *Off Duty*, with an optional public note such as *"Back by 2 PM"*. The board updates instantly, with no page refresh.
 - **Office details:** working hours, lunch break, holidays, an open/closed indicator, phone, email, website and directions.
 - **Pin** the offices you visit often.
+- **"Not at desk?" reports.** At the office and the officer marked *Available* isn't there? Report it in two taps. Your location is checked, so you must actually be at the office (within 300 m). Other citizens see the warning straight away.
 
 ### For officers
 - **Secure activation:** a single-use email link that expires after 48 hours.
@@ -85,6 +86,7 @@ The whole flow, start to finish:
   Check-in only works within **100 m** of the office (configurable).
 - **Duty card** with a running timer, a live status switch (Available / Field Duty / On Break), a public note and a private work log.
 - **Automatic check-out** when the declared shift end passes, so citizens never see a stale "Available".
+- **Accountability prompt:** if a citizen at the office reports them missing while they show *Available*, the duty screen tells them at once. Setting *Field Duty* or *On Break* is their answer and clears the public warning.
 - **Muster roll** (attendance history) with total and average hours, plus an **identity card** page and password change.
 
 ### For administrators
@@ -95,6 +97,7 @@ The whole flow, start to finish:
 - **Officers:** invite, edit, resend invite and remove.
 - **Offices:** create, edit and delete, with a *use my current location* button for GPS.
 - **Attendance (muster roll):** filter by date or office, view check-in selfies, and export to CSV.
+- **Citizen reports:** a review queue of "not at desk" reports, each with the citizen's distance from the office and their note. *Confirm* keeps it on record; *Dismiss* removes the public warning at once.
 - **Administrators:** create and remove admins, with a strong password generator.
 
 ---
@@ -172,6 +175,27 @@ To choose the details yourself instead:
 SEED_ADMIN_EMAIL=you@example.com SEED_ADMIN_PASSWORD=YourStrongPass123 npm run seed
 ```
 
+#### Optional — load demo data
+
+Want to try everything right away? Load three sample offices, nine officers and ready-made accounts:
+
+```bash
+npm run seed:demo
+```
+
+Every demo account uses the same password, `Demo@2026` (or `DEMO_PASSWORD` from `.env`):
+
+| Role | Sign in with | Page |
+| --- | --- | --- |
+| Super admin | `admin@govconnect.test` | `/admin/login` |
+| Office admin (Tenali) | `tenali.admin@govconnect.test` | `/admin/login` |
+| Citizen | `citizen@govconnect.test` | `/citizen/login` |
+| Officers | Employee ID `DEMO-001` … `DEMO-009` | `/officer/login` |
+
+Running it again resets the demo data. `npm run seed:demo -- --remove` deletes it. Your real offices, officers and admins are never touched.
+
+> Demo accounts share a published password. **Never run this on a live server.**
+
 ### Step 4 — Start the backend
 
 ```bash
@@ -233,9 +257,12 @@ Follow these steps once and you will have seen the whole system working.
 | `EMAIL_USER` | | — | Gmail address used to send officer invitations |
 | `EMAIL_PASS` | | — | A Gmail **App Password** (not your normal password) |
 | `GEOFENCE_RADIUS_M` | | `100` | How close (in metres) an officer must be to the office to check in |
+| `REPORT_RADIUS_M` | | `300` | How close (in metres) a citizen must be to the office to report an absent officer |
 | `TRUST_PROXY` | | `0` | Set to `1` when running behind one reverse proxy (Render, Nginx, etc.) so rate limiting sees real visitor IPs |
 | `SEED_ADMIN_EMAIL` | | `admin@gov.in` | Used only by `npm run seed` |
 | `SEED_ADMIN_PASSWORD` | | random | Used only by `npm run seed` |
+| `DEMO_PASSWORD` | | `Demo@2026` | Password for every account made by `npm run seed:demo` |
+| `DNS_SERVERS` | | — | e.g. `8.8.8.8,1.1.1.1`. Set this if the server fails with `querySrv ECONNREFUSED` |
 
 > **No email set up?** In development, invitation links are shown in the admin screen and printed in the server console instead of being emailed. In production (`NODE_ENV=production`), email is required.
 
@@ -256,6 +283,7 @@ real-time-gov/
 ├── backend/                      The API server
 │   ├── server.js                 Entry point: security, routes, real-time sockets
 │   ├── seedAdmin.js              Creates the first super admin
+│   ├── seedDemo.js               Loads demo offices, officers and accounts
 │   ├── config/                   Environment validation, database connection
 │   ├── models/                   Data shapes: Admin, Citizen, Officer, Office, AttendanceLog
 │   ├── controllers/              The logic behind each endpoint
@@ -307,6 +335,7 @@ Every endpoint starts with `/api`. 🔒 means you must be signed in, so send `Au
 | GET | `/auth/favorites` 🔒 | Pinned offices with details |
 | PUT | `/auth/favorites/:officeId` 🔒 | Pin or unpin an office |
 | PUT | `/auth/password` 🔒 | Change password |
+| POST | `/auth/reports` 🔒 | Report an *Available* officer as not at the desk (`officerId`, `lat`, `lng`, optional `note`) |
 
 ### Officers — `/officers`
 
@@ -338,6 +367,8 @@ Every endpoint starts with `/api`. 🔒 means you must be signed in, so send `Au
 | PUT / DELETE | `/admin/officers/:id` 🔒 | any admin* | Edit / remove an officer |
 | GET | `/admin/attendance?date=&office=` 🔒 | any admin* | Attendance for a day |
 | GET | `/admin/attendance/:id/photo` 🔒 | any admin* | Check-in selfie |
+| GET | `/admin/reports?state=open` 🔒 | any admin* | Citizen "not at desk" reports (`open`, `confirmed`, `dismissed`, `all`) |
+| PUT | `/admin/reports/:id` 🔒 | any admin* | Review a report (`state`: `confirmed` or `dismissed`, optional `reviewNote`) |
 | GET | `/admin/offices` 🔒 | any admin* | List offices |
 | POST | `/admin/offices` 🔒 | super admin | Create an office |
 | PUT | `/admin/offices/:id` 🔒 | any admin* | Update an office |
@@ -353,6 +384,9 @@ The website connects to the same server and joins a "room" for the office being 
 socket.emit('office:join', officeId);       // start watching an office
 socket.on('officer:status', (update) => {   // { officerId, officeId, status, statusNote, statusUpdatedAt }
   // update the board
+});
+socket.on('officer:reports', (update) => {  // { officerId, officeId, count, lastAt }
+  // show or clear the "not at desk" warning
 });
 ```
 
@@ -424,6 +458,7 @@ The interface follows a calm, classic **"Civic Register"** style, built for trus
 | `backend/` | `npm run dev` | Start the API with auto-restart on changes |
 | `backend/` | `npm start` | Start the API (production) |
 | `backend/` | `npm run seed` | Create the first super admin |
+| `backend/` | `npm run seed:demo` | Load demo data (`-- --remove` to delete it) |
 | `frontend/` | `npm run dev` | Start the website at http://localhost:5173 |
 | `frontend/` | `npm run build` | Build the website for production into `dist/` |
 | `frontend/` | `npm run preview` | Preview the production build locally |

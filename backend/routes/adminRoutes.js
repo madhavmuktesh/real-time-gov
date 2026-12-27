@@ -34,6 +34,10 @@ router.delete('/officers/:id', admin.deleteOfficer);
 router.get('/attendance', admin.listAttendance);
 router.get('/attendance/:id/photo', admin.getAttendancePhoto);
 
+// Citizen "not at desk" reports
+router.get('/reports', admin.listReports);
+router.put('/reports/:id', admin.reviewReport);
+
 // Infrastructure
 router.get('/offices', office.getAllOfficesAdmin);
 router.post('/offices', superAdmin, office.createOffice);

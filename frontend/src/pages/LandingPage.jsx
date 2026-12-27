@@ -1,192 +1,123 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, LogIn } from 'lucide-react';
+import { ChevronDown, Clock, LocateFixed, MapPin, Search, X } from 'lucide-react';
 import api from '../services/api';
 import { useOfficeLive } from '../services/socket';
 import { useAuth, homeFor } from '../context/AuthContext';
-import { AuroraBackground, Seal, TricolourBar } from '../components/layout/Brand';
-import { FlapStatus, Ticker } from '../components/ui/Classic';
+import { Logo, TricolourBar } from '../components/layout/Brand';
+import { StatusBadge } from '../components/ui/Feedback';
 import Button from '../components/ui/Button';
-
-/* ---------- static content ---------- */
-
-const SAMPLE_BOARD = {
-  office: { officeName: 'Mandal Revenue Office', location: { mandal: 'Tenali', district: 'Guntur' } },
-  officers: [
-    { _id: 's1', name: 'A. Reddy', designation: 'Mandal Revenue Officer', currentStatus: 'Working' },
-    { _id: 's2', name: 'R. Kumar', designation: 'Deputy Tahsildar', currentStatus: 'Field Duty' },
-    { _id: 's3', name: 'S. Khan', designation: 'Senior Assistant', currentStatus: 'On Break' },
-    { _id: 's4', name: 'L. Devi', designation: 'Village Revenue Officer', currentStatus: 'Working' },
-    { _id: 's5', name: 'P. Naidu', designation: 'Junior Assistant', currentStatus: 'Inactive' },
-  ],
-  sample: true,
-};
-
-const NOTICES = [
-  {
-    no: 'I',
-    title: 'For citizens',
-    text: 'Search any office by name, village, mandal or PIN code and see, in real time, which officers are at their desks before you travel.',
-    actions: [
-      { to: '/citizen/register', label: 'Register', primary: true },
-      { to: '/citizen/login', label: 'Sign in' },
-    ],
-    tilt: '',
-  },
-  {
-    no: 'II',
-    title: 'For officers',
-    text: 'Begin each shift with a GPS-verified, photographed check-in. Mark field duty or a break, and the public register updates at once.',
-    actions: [{ to: '/officer/login', label: 'Officer sign-in', primary: true }],
-    tilt: '',
-  },
-  {
-    no: 'III',
-    title: 'For administrators',
-    text: 'Maintain offices and their locations, issue officer invitations, and audit daily attendance with photographs and shift records.',
-    actions: [{ to: '/admin/login', label: 'Admin console', primary: true }],
-    tilt: '',
-  },
-];
+import { distanceKm, formatKm, useNearMe } from '../lib/useNearMe';
+import { ReportAbsence, ReportWarning } from '../components/citizen/AbsenceReport';
 
 const STEPS = [
-  {
-    title: 'Find your office',
-    text: 'Look up the office you need by its name, the village or mandal it serves, or simply its PIN code. Browse as a list, a district-by-district chart, or on the map.',
-  },
-  {
-    title: 'Read the live board',
-    text: 'Every officer appears with a status that changes the moment they check in, step out on field duty or take a break, together with any note they have left for the public.',
-  },
-  {
-    title: 'Visit at the right hour',
-    text: 'Pin the offices you rely on and plan your visit for when the officer you need is at the desk. No wasted journeys, no waiting on chance.',
-  },
+  { title: 'Search', text: 'Type the office, village, mandal or PIN code.' },
+  { title: 'Check', text: 'See which officers are at their desk right now.' },
+  { title: 'Visit', text: 'Go when the officer you need is in.' },
 ];
 
-const dateline = () => new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+// Officers who can help you now are listed first
+const STATUS_ORDER = { Working: 0, 'On Break': 1, 'Field Duty': 2, Inactive: 3 };
 
-/* ---------- departure board ---------- */
+const placeOf = (o) => [o.location?.village, o.location?.mandal, o.location?.district].filter(Boolean).join(', ');
 
-const useClock = () => {
-  const [now, setNow] = useState(() => new Date());
+const useDebounced = (value, delay = 300) => {
+  const [debounced, setDebounced] = useState(value);
   useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 15000);
-    return () => clearInterval(t);
-  }, []);
-  return now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const t = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(t);
+  }, [value, delay]);
+  return debounced;
 };
 
-const BoardSkeleton = () => (
-  <ul className="divide-y divide-paper-100/10" aria-hidden>
-    {[0, 1, 2, 3, 4].map((i) => (
-      <li key={i} className="flex items-center justify-between gap-4 py-3.5">
-        <span className="h-4 w-32 rounded bg-paper-100/10" />
-        <span className="h-6 w-40 rounded bg-paper-100/10" />
-      </li>
-    ))}
-  </ul>
-);
+/* ---------- one office's live roster, shown when a row is opened ---------- */
 
-/**
- * A station-style board for one real office, updated live over WebSockets.
- * Falls back to a clearly labelled sample if there is no data yet.
- */
-const DepartureBoard = ({ offices }) => {
-  const clock = useClock();
-  const target = useMemo(() => {
-    if (!offices?.length) return null;
-    return [...offices].sort((a, b) => (b.officerCount || 0) - (a.officerCount || 0))[0];
-  }, [offices]);
-
-  const [detail, setDetail] = useState({ id: null, officers: [], failed: false });
+const OfficeRoster = ({ officeId, onAvailableChange }) => {
+  const [state, setState] = useState({ loading: true, officers: [], office: null, failed: false });
 
   useEffect(() => {
-    if (!target?._id) return undefined;
     let active = true;
     api
-      .get(`/public/offices/${target._id}`)
+      .get(`/public/offices/${officeId}`)
       .then(({ data }) => {
         if (!active) return;
-        const officers = Object.values(data.departments || {}).flat();
-        setDetail({ id: target._id, office: data.officeData, officers, failed: false });
+        setState({ loading: false, office: data.officeData, officers: Object.values(data.departments || {}).flat(), failed: false });
       })
-      .catch(() => active && setDetail({ id: target._id, officers: [], failed: true }));
+      .catch(() => active && setState({ loading: false, officers: [], office: null, failed: true }));
     return () => {
       active = false;
     };
-  }, [target]);
+  }, [officeId]);
 
-  const connected = useOfficeLive(detail.id && !detail.failed ? detail.id : null, (payload) => {
-    setDetail((prev) => ({
-      ...prev,
-      officers: prev.officers.map((o) =>
-        o._id === payload.officerId ? { ...o, currentStatus: payload.status, statusNote: payload.statusNote } : o
-      ),
-    }));
+  const updateOfficer = (id, changes) => setState((prev) => ({ ...prev, officers: prev.officers.map((o) => (o._id === id ? { ...o, ...changes } : o)) }));
+  const connected = useOfficeLive(
+    state.failed ? null : officeId,
+    // A status change is the officer's answer to any open report
+    (p) => updateOfficer(p.officerId, { currentStatus: p.status, statusNote: p.statusNote, absenceReports: null }),
+    (p) => updateOfficer(p.officerId, { absenceReports: p.count ? { count: p.count, lastAt: p.lastAt } : null })
+  );
+
+  // Keep the row's "x of y in" in step with the live roster
+  const availableNow = state.officers.filter((o) => o.currentStatus === 'Working').length;
+  const notifyRef = useRef(onAvailableChange);
+  useEffect(() => {
+    notifyRef.current = onAvailableChange;
   });
+  useEffect(() => {
+    if (!state.loading && !state.failed) notifyRef.current?.(availableNow);
+  }, [availableNow, state.loading, state.failed]);
 
-  const loading = offices === null || (target && detail.id !== target._id);
-  const useSample = !loading && (!target || detail.failed || detail.officers.length === 0);
-  const board = useSample ? SAMPLE_BOARD : { office: detail.office || target, officers: detail.officers };
-  const rows = (board.officers || []).slice(0, 7);
-  const place = [board.office?.location?.mandal, board.office?.location?.district].filter(Boolean).join(' · ');
+  if (state.loading) {
+    return (
+      <div className="space-y-3 py-2" aria-label="Loading officers">
+        {[0, 1].map((i) => (
+          <div key={i} className="h-10 animate-pulse rounded-md bg-ink-900/5" />
+        ))}
+      </div>
+    );
+  }
+  if (state.failed) return <p className="py-2 text-sm text-vermilion-700">Could not load this office. Please try again.</p>;
+
+  const officers = [...state.officers].sort((a, b) => (STATUS_ORDER[a.currentStatus] ?? 9) - (STATUS_ORDER[b.currentStatus] ?? 9));
+  const lunch = state.office?.timings?.lunchBreakTiming;
 
   return (
-    <section
-      aria-label="Live office board"
-      className="relative overflow-hidden rounded-xl border-[6px] border-forest-900 bg-forest-950 text-paper-100 shadow-[0_2px_0_#0b1d12,0_28px_48px_-28px_rgba(11,29,18,.7)]"
-    >
-      {/* Board header */}
-      <div className="flex items-start justify-between gap-3 border-b border-paper-100/10 px-4 pb-3 pt-4 sm:px-5">
-        <div className="min-w-0">
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.24em] text-brass-300">Office board</p>
-          <h3 className="mt-1 truncate font-mono text-[15px] font-semibold uppercase tracking-[0.08em] text-paper-50 sm:text-base">
-            {loading ? 'Loading office…' : board.office?.officeName}
-          </h3>
-          {place && !loading && <p className="mt-0.5 truncate font-mono text-[11px] uppercase tracking-[0.16em] text-paper-100/50">{place}</p>}
-        </div>
-        <div className="shrink-0 text-right">
-          <p className="font-mono text-xl font-semibold tabular text-brass-200">{clock}</p>
-          <p className="mt-1 inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.2em]">
-            <span className="relative flex h-2 w-2">
-              {(connected || useSample) && <span className="absolute inline-flex h-full w-full rounded-full bg-crop-400 opacity-70" />}
-              <span className={`relative inline-flex h-2 w-2 rounded-full ${connected || useSample ? 'bg-crop-400' : 'bg-paper-100/30'}`} />
-            </span>
-            <span className={connected ? 'text-crop-300' : 'text-paper-100/50'}>{useSample ? 'Sample' : connected ? 'Live' : 'Connecting'}</span>
-          </p>
-        </div>
+    <div>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-500">
+        <span className="inline-flex items-center gap-1.5">
+          <Clock className="h-3.5 w-3.5" aria-hidden />
+          {state.office?.timings?.workingHours}
+          {lunch && ` · Lunch ${lunch}`}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className={`h-2 w-2 rounded-full ${connected ? 'bg-crop-500' : 'bg-ink-300'}`} />
+          {connected ? 'Updates live' : 'Connecting…'}
+        </span>
       </div>
 
-      {/* Column headings */}
-      <div className="hidden justify-between px-5 pt-3 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-paper-100/40 sm:flex">
-        <span>Officer</span>
-        <span>Status</span>
-      </div>
-
-      <div className="px-4 pb-2 sm:px-5">
-        {loading ? (
-          <BoardSkeleton />
-        ) : (
-          <ul className="divide-y divide-paper-100/10">
-            {rows.map((o) => (
-              <li key={o._id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      {officers.length === 0 ? (
+        <p className="py-2 text-sm text-ink-600">No officers are listed for this office yet.</p>
+      ) : (
+        <ul className="divide-y divide-ink-900/10 rounded-lg border border-ink-900/10 bg-white">
+          {officers.map((o) => (
+            <li key={o._id} className="px-4 py-3">
+              <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="truncate font-serif text-[17px] font-semibold text-paper-50">{o.name}</p>
-                  <p className="truncate text-xs text-paper-100/50">{o.designation}</p>
+                  <p className="truncate font-semibold text-ink-900">{o.name}</p>
+                  <p className="truncate text-sm text-ink-500">
+                    {o.designation}
+                    {o.statusNote && <span className="text-ink-700"> · “{o.statusNote}”</span>}
+                  </p>
                 </div>
-                <FlapStatus status={o.currentStatus} className="shrink-0" />
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <div className="flex items-center justify-between gap-3 border-t border-paper-100/10 px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.16em] text-paper-100/45 sm:px-5">
-        <span>{useSample ? 'Illustrative board' : 'Statuses change as officers check in'}</span>
-        {!useSample && !loading && <span className="shrink-0 tabular">{board.officers.length} on roll</span>}
-      </div>
-    </section>
+                <StatusBadge status={o.currentStatus} />
+              </div>
+              {o.currentStatus === 'Working' && <ReportWarning reports={o.absenceReports} />}
+              <ReportAbsence officer={o} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 };
 
@@ -194,233 +125,225 @@ const DepartureBoard = ({ offices }) => {
 
 const LandingPage = () => {
   const { user } = useAuth();
-  const [stats, setStats] = useState(null);
+  const [query, setQuery] = useState('');
+  const debouncedQuery = useDebounced(query.trim());
   const [offices, setOffices] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [openId, setOpenId] = useState(null);
+  const near = useNearMe();
 
   useEffect(() => {
     let active = true;
-    api
-      .get('/public/stats')
-      .then(({ data }) => active && setStats(data))
-      .catch(() => {});
-    api
-      .get('/public/offices')
-      .then(({ data }) => active && setOffices(Array.isArray(data) ? data : []))
-      .catch(() => active && setOffices([]));
+    const load = () =>
+      api
+        .get('/public/offices', { params: debouncedQuery ? { q: debouncedQuery } : {} })
+        .then(({ data }) => {
+          if (!active) return;
+          setOffices(Array.isArray(data) ? data : []);
+          setFailed(false);
+        })
+        .catch(() => active && setFailed(true));
+    load();
+    // Keep the "x of y in" counts fresh without a page reload
+    const t = setInterval(load, 60000);
     return () => {
       active = false;
+      clearInterval(t);
     };
-  }, []);
+  }, [debouncedQuery]);
 
-  const tickerItems = useMemo(() => {
-    const items = [];
-    if (stats) {
-      items.push(`${stats.offices} offices on the register`);
-      items.push(`${stats.workingNow} officers at their desks right now`);
-      items.push(`${stats.onFieldDuty} officers out on field duty`);
-      items.push(`${stats.officers} officers registered`);
-    }
-    for (const o of (offices || []).slice(0, 8)) {
-      const where = o.location?.district ? `, ${o.location.district}` : '';
-      items.push(`${o.officeName}${where}: ${o.availableCount || 0} of ${o.officerCount || 0} available`);
-    }
-    return items.length ? items : ['Live availability of public officers', 'Geofenced, photo-verified attendance', 'Open to every citizen, free of charge'];
-  }, [stats, offices]);
+  const list = useMemo(() => {
+    if (!offices) return null;
+    const withDistance = offices.map((o) => {
+      const gps = o.location?.gpsCoordinates;
+      return { ...o, km: near.coords && gps?.lat != null ? distanceKm(near.coords, gps) : null };
+    });
+    if (near.coords) return withDistance.sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
+    // Without a location, offices with someone in come first
+    return withDistance.sort((a, b) => (b.availableCount > 0) - (a.availableCount > 0) || a.officeName.localeCompare(b.officeName));
+  }, [offices, near.coords]);
 
-  const figures = [
-    { label: 'Offices listed', value: stats?.offices },
-    { label: 'Officers registered', value: stats?.officers },
-    { label: 'At their desks', value: stats?.workingNow },
-    { label: 'On field duty', value: stats?.onFieldDuty },
-  ];
+  const totals = useMemo(
+    () => (offices || []).reduce((acc, o) => ({ available: acc.available + (o.availableCount || 0), offices: acc.offices + 1 }), { available: 0, offices: 0 }),
+    [offices]
+  );
+
+  const nearLabel = { locating: 'Finding you…', ready: 'Nearest first', denied: 'Location blocked', unavailable: 'Location unavailable' }[near.status] || 'Offices near me';
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden">
-      <AuroraBackground />
+    <div className="min-h-screen bg-paper-100">
       <TricolourBar />
 
-      {/* ---------- Top strip ---------- */}
-      <div className="border-b border-ink-900/10">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-500 sm:px-6">
-          <span className="hidden truncate font-serif text-[13px] normal-case italic tracking-normal text-ink-600 sm:inline">{dateline()}</span>
-          <span className="inline-flex items-center gap-1.5 sm:hidden">
-            <span className="h-1.5 w-1.5 rounded-full bg-crop-500" /> Live edition
-          </span>
-          <nav className="flex items-center gap-1" aria-label="Quick links">
-            <span className="hidden items-center gap-1.5 pr-3 sm:inline-flex">
-              <span className="h-1.5 w-1.5 rounded-full bg-crop-500" /> Live edition
-            </span>
-            {user ? (
-              <Link to={homeFor(user.role)} className="inline-flex min-h-[40px] items-center rounded px-2 text-forest-700 hover:text-forest-900">
-                Open my register
+      {/* ---------- Header ---------- */}
+      <header className="border-b border-ink-900/10 bg-paper-50">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <Logo />
+          {user ? (
+            <Button to={homeFor(user.role)} size="sm">
+              My dashboard
+            </Button>
+          ) : (
+            <nav className="flex items-center gap-1 sm:gap-2" aria-label="Sign in">
+              <Link to="/officer/login" className="hidden min-h-[40px] items-center rounded px-2 text-sm font-semibold text-ink-600 hover:text-ink-900 sm:inline-flex">
+                Officer login
               </Link>
-            ) : (
-              <>
-                <Link to="/officer/login" className="inline-flex min-h-[40px] items-center rounded px-2 hover:text-ink-900">
-                  Officers
-                </Link>
-                <span className="text-ink-300">|</span>
-                <Link to="/admin/login" className="inline-flex min-h-[40px] items-center rounded px-2 hover:text-ink-900">
-                  Admin
-                </Link>
-                <span className="text-ink-300">|</span>
-                <Link to="/citizen/login" className="inline-flex min-h-[40px] items-center rounded px-2 text-forest-700 hover:text-forest-900">
-                  Sign in
-                </Link>
-              </>
-            )}
-          </nav>
-        </div>
-      </div>
-
-      {/* ---------- Nameplate ---------- */}
-      <header className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 sm:pt-10">
-        <div className="double-rule py-5 text-center sm:py-7">
-          <div className="flex items-center justify-center gap-3 sm:gap-5">
-            <Seal size={56} className="hidden shrink-0 sm:block" />
-            <Seal size={40} className="shrink-0 sm:hidden" />
-            <h1 className="font-serif text-[34px] font-semibold leading-none tracking-tight text-ink-900 sm:text-6xl lg:text-7xl">
-              The GovConnect <em className="font-normal italic text-forest-700">Register</em>
-            </h1>
-          </div>
-          <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.24em] text-ink-500 sm:text-[11px] sm:tracking-[0.3em]">
-            Live availability of public officers <span className="mx-2 text-brass-500">◆</span> Open to every citizen
-          </p>
+              <Button to="/citizen/login" size="sm" variant="secondary">
+                Sign in
+              </Button>
+            </nav>
+          )}
         </div>
       </header>
 
-      {/* ---------- Ticker ---------- */}
-      <div className="mx-auto mt-4 max-w-7xl px-4 sm:px-6">
-        <div className="flex items-stretch overflow-hidden rounded-md bg-forest-800 text-paper-100">
-          <span className="flex shrink-0 items-center bg-brass-400 px-3 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-forest-950">Latest</span>
-          <Ticker items={tickerItems} className="min-w-0 flex-1 py-2.5 pl-4" />
-        </div>
-      </div>
+      <main className="mx-auto max-w-5xl px-4 sm:px-6">
+        {/* ---------- Search ---------- */}
+        <section className="pb-6 pt-10 sm:pt-14">
+          <h1 className="font-serif text-3xl font-semibold leading-tight text-ink-900 sm:text-5xl">Is the officer in today?</h1>
+          <p className="mt-3 max-w-2xl text-base text-ink-600 sm:text-lg">Check live, before you leave home. Free, and no sign-in needed.</p>
 
-      <main>
-        {/* ---------- Lead story + live board ---------- */}
-        <section className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:py-16">
-          <div className="min-w-0">
-            <p className="eyebrow">Leading today</p>
-            <h2 className="serif-title mt-3 text-[40px] leading-[1.04] sm:text-6xl">
-              Know who is at the desk <em className="font-normal italic text-forest-700">before</em> you leave home.
-            </h2>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-700 first-letter:float-left first-letter:mr-2 first-letter:mt-1 first-letter:font-serif first-letter:text-6xl first-letter:font-semibold first-letter:leading-[0.8] first-letter:text-forest-700">
-              GovConnect keeps a live, public register of government officers. Each one checks in at the office with a location-verified photograph, and
-              their status reaches you the moment it changes. No wasted journeys, no guesswork.
-            </p>
-            <p className="mt-6 border-t border-ink-900/10 pt-4 font-mono text-[11px] uppercase tracking-[0.16em] text-ink-500">
-              Published continuously · Free for citizens · Secured by design
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Button to="/citizen/register" size="lg" iconRight={ArrowRight}>
-                Find an office
-              </Button>
-              <Button to="/citizen/login" size="lg" variant="secondary" icon={LogIn}>
-                I have an account
-              </Button>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <label className="relative flex-1">
+              <span className="sr-only">Search offices</span>
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-400" aria-hidden />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Office, village, mandal or PIN code"
+                className="h-14 w-full rounded-lg border border-ink-900/20 bg-white pl-12 pr-11 text-base text-ink-900 shadow-sm outline-none placeholder:text-ink-400 focus:border-forest-600 focus:ring-2 focus:ring-forest-600/20"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-ink-400 hover:text-ink-700"
+                  aria-label="Clear search"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              )}
+            </label>
+            <Button
+              type="button"
+              size="lg"
+              variant={near.status === 'ready' ? 'primary' : 'secondary'}
+              icon={LocateFixed}
+              onClick={near.status === 'ready' ? near.clear : near.locate}
+              loading={near.status === 'locating'}
+              className="whitespace-nowrap sm:w-56"
+            >
+              {nearLabel}
+            </Button>
+          </div>
+          {near.status === 'denied' && <p className="mt-2 text-sm text-ink-500">Allow location in your browser settings to sort offices by distance.</p>}
+        </section>
+
+        {/* ---------- Results ---------- */}
+        <section aria-label="Offices" className="pb-14">
+          <div className="mb-3 flex items-baseline justify-between gap-3">
+            <h2 className="text-sm font-bold uppercase tracking-[0.12em] text-ink-500">{debouncedQuery ? 'Results' : 'Offices'}</h2>
+            {list && (
+              <p className="text-sm text-ink-600">
+                <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-crop-500 align-middle" />
+                {totals.available} officer{totals.available === 1 ? '' : 's'} available now
+              </p>
+            )}
+          </div>
+
+          {failed && !list ? (
+            <p className="rounded-lg border border-vermilion-200 bg-vermilion-50 px-4 py-3 text-sm text-vermilion-700">The service is not reachable right now. Please try again shortly.</p>
+          ) : !list ? (
+            <div className="space-y-3" aria-label="Loading offices">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="h-20 animate-pulse rounded-lg bg-ink-900/5" />
+              ))}
             </div>
-          </div>
-
-          <div className="min-w-0 lg:pt-8">
-            <DepartureBoard offices={offices} />
-          </div>
-        </section>
-
-        {/* ---------- Ledger figures ---------- */}
-        <section className="mx-auto max-w-7xl px-4 sm:px-6" aria-label="Register figures">
-          <div className="grid grid-cols-2 border-y-[3px] border-double border-ink-900/25 md:grid-cols-4">
-            {figures.map(({ label, value }, i) => (
-              <div
-                key={label}
-                className={`px-4 py-6 text-center ${i % 2 === 1 ? 'border-l border-ink-900/15' : ''} ${i >= 2 ? 'border-t border-ink-900/15 md:border-t-0' : ''} ${i === 2 ? 'md:border-l' : ''}`}
-              >
-                <p className="font-serif text-4xl font-semibold tabular text-ink-900 sm:text-5xl">{value ?? '—'}</p>
-                <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.2em] text-ink-500 sm:text-[11px]">{label}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* ---------- Notices ---------- */}
-        <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-20">
-          <div className="text-center">
-            <p className="eyebrow">Public notices</p>
-            <h2 className="serif-title mt-2 text-3xl sm:text-4xl">Three desks, one register</h2>
-          </div>
-          <div className="mt-12 grid gap-8 md:grid-cols-3 md:gap-6">
-            {NOTICES.map((n) => (
-              <article
-                key={n.no}
-                className={`relative rounded-lg border border-ink-900/15 bg-paper-50 px-6 pb-6 pt-8 shadow-[0_1px_0_rgba(29,29,25,.06),0_18px_32px_-24px_rgba(29,29,25,.4)] transition-transform duration-300 ${n.tilt}`}
-              >
-                {/* brass pin */}
-                <span className="absolute left-1/2 top-0 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border border-brass-700 bg-brass-400 shadow-[0_2px_0_rgba(0,0,0,.25)]" aria-hidden />
-                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-500">Notice No. {n.no}</p>
-                <h3 className="serif-title mt-2 border-b border-ink-900/10 pb-3 text-2xl">{n.title}</h3>
-                <p className="mt-4 text-[15px] leading-relaxed text-ink-700">{n.text}</p>
-                <div className="mt-6 flex flex-wrap gap-2">
-                  {n.actions.map((a) => (
-                    <Button key={a.to} to={a.to} size="sm" variant={a.primary ? 'primary' : 'secondary'} className="h-10" iconRight={a.primary ? ArrowRight : undefined}>
-                      {a.label}
-                    </Button>
-                  ))}
-                </div>
-              </article>
-            ))}
-          </div>
+          ) : list.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-ink-900/20 bg-paper-50 px-6 py-10 text-center">
+              <p className="font-semibold text-ink-900">No offices match “{debouncedQuery}”</p>
+              <p className="mt-1 text-sm text-ink-500">Try a district, mandal, village or PIN code instead.</p>
+            </div>
+          ) : (
+            <ul className="space-y-3">
+              {list.map((o) => {
+                const open = openId === o._id;
+                const someoneIn = o.availableCount > 0;
+                return (
+                  <li key={o._id} className={`overflow-hidden rounded-lg border bg-paper-50 ${open ? 'border-forest-600/40 shadow-sm' : 'border-ink-900/10'}`}>
+                    <button
+                      type="button"
+                      onClick={() => setOpenId(open ? null : o._id)}
+                      aria-expanded={open}
+                      className="flex w-full items-center gap-4 px-4 py-4 text-left hover:bg-white sm:px-5"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[17px] font-semibold text-ink-900">{o.officeName}</p>
+                        <p className="mt-0.5 flex items-center gap-1.5 truncate text-sm text-ink-500">
+                          <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                          <span className="truncate">{placeOf(o)}</span>
+                          {o.km != null && <span className="shrink-0 font-semibold text-ink-700">· {formatKm(o.km)}</span>}
+                        </p>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className={`text-sm font-bold ${someoneIn ? 'text-forest-700' : 'text-ink-500'}`}>
+                          {o.officerCount === 0 ? 'No officers listed' : `${o.availableCount} of ${o.officerCount} in`}
+                        </p>
+                        <p className={`text-xs ${someoneIn ? 'text-crop-700' : 'text-ink-400'}`}>{someoneIn ? 'Available now' : 'No one at desk'}</p>
+                      </div>
+                      <ChevronDown className={`h-5 w-5 shrink-0 text-ink-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
+                    </button>
+                    {open && (
+                      <div className="border-t border-ink-900/10 px-4 pb-4 pt-3 sm:px-5">
+                        <OfficeRoster
+                          officeId={o._id}
+                          onAvailableChange={(n) => setOffices((prev) => prev.map((x) => (x._id === o._id ? { ...x, availableCount: n } : x)))}
+                        />
+                        {!user && (
+                          <p className="mt-3 text-sm text-ink-500">
+                            <Link to="/citizen/register" className="font-semibold text-forest-700 hover:underline">
+                              Create a free account
+                            </Link>{' '}
+                            to pin offices and browse them on a map.
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </section>
 
         {/* ---------- How it works ---------- */}
-        <section className="border-y border-ink-900/10 bg-paper-50/70">
-          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-20">
-            <div className="flex flex-col items-start justify-between gap-4 border-b-[3px] border-double border-ink-900/20 pb-6 sm:flex-row sm:items-end">
-              <div>
-                <p className="eyebrow">A plain guide</p>
-                <h2 className="serif-title mt-2 text-3xl sm:text-4xl">How the register works</h2>
-              </div>
-              <p className="max-w-sm text-sm text-ink-600">Three steps, no paperwork. The register is free and open to every citizen.</p>
-            </div>
-            <ol className="mt-10 grid gap-10 md:grid-cols-3 md:gap-0 md:divide-x md:divide-ink-900/15">
-              {STEPS.map((s, i) => (
-                <li key={s.title} className="md:px-8 md:first:pl-0 md:last:pr-0">
-                  <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-crop-700">No. {i + 1}</p>
-                  <h3 className="serif-title mt-2 text-2xl">{s.title}</h3>
-                  <p className="mt-4 leading-relaxed text-ink-700 first-letter:float-left first-letter:mr-2 first-letter:mt-1 first-letter:font-serif first-letter:text-5xl first-letter:font-semibold first-letter:leading-[0.8] first-letter:text-forest-700">
-                    {s.text}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          </div>
+        <section className="border-t border-ink-900/10 py-10" aria-label="How it works">
+          <ol className="grid gap-6 sm:grid-cols-3">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="flex gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-forest-700 text-sm font-bold text-paper-50">{i + 1}</span>
+                <div>
+                  <p className="font-semibold text-ink-900">{s.title}</p>
+                  <p className="text-sm text-ink-600">{s.text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </section>
       </main>
 
-      {/* ---------- Colophon ---------- */}
-      <footer className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-        <div className="flex flex-col items-center gap-6 text-center md:flex-row md:items-start md:justify-between md:text-left">
-          <div className="flex flex-col items-center gap-4 md:flex-row md:items-start">
-            <Seal size={64} className="shrink-0" />
-            <div>
-              <p className="font-serif text-xl font-semibold text-ink-900">The GovConnect Register</p>
-              <p className="mt-1 max-w-sm text-sm text-ink-600">A live, public record of officer availability at government offices.</p>
-            </div>
-          </div>
-          <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-semibold text-ink-700" aria-label="Footer">
-            <Link to="/citizen/register" className="inline-flex min-h-[40px] items-center hover:text-forest-700">
-              Citizens
+      {/* ---------- Footer ---------- */}
+      <footer className="border-t border-ink-900/10 bg-paper-50">
+        <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-6 text-sm text-ink-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p>© {new Date().getFullYear()} GovConnect · Live availability of public officers</p>
+          <nav className="flex gap-4" aria-label="Staff">
+            <Link to="/officer/login" className="hover:text-ink-900">
+              Officer login
             </Link>
-            <Link to="/officer/login" className="inline-flex min-h-[40px] items-center hover:text-forest-700">
-              Officers
-            </Link>
-            <Link to="/admin/login" className="inline-flex min-h-[40px] items-center gap-1.5 hover:text-forest-700">
-              <BookOpen className="h-4 w-4" /> Admin console
+            <Link to="/admin/login" className="hover:text-ink-900">
+              Admin console
             </Link>
           </nav>
         </div>
-        <p className="mt-8 border-t border-ink-900/10 pt-5 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-ink-400">
-          © {new Date().getFullYear()} GovConnect · Published live
-        </p>
       </footer>
     </div>
   );

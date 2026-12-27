@@ -5,11 +5,13 @@ const Officer = require('../models/Officer');
 const Office = require('../models/Office');
 const Citizen = require('../models/Citizen');
 const AttendanceLog = require('../models/AttendanceLog');
+const AbsenceReport = require('../models/AbsenceReport');
 const v = require('../utils/validate');
 const sendEmail = require('../utils/sendEmail');
 const { hashPassword, verifyPassword } = require('../utils/password');
 const { signToken } = require('../utils/token');
 const { emitOfficerStatus } = require('../utils/realtime');
+const { emitReportUpdate } = require('../utils/absenceReports');
 const { frontendUrl, isProd } = require('../config/env');
 
 const INVITE_TTL_MS = 48 * 60 * 60 * 1000;
@@ -119,7 +121,8 @@ exports.getStats = async (req, res) => {
   const officerIds = isOfficeAdmin(req) ? await Officer.find(officerFilter).distinct('_id') : null;
   const logFilter = { checkInTime: trusted({ $gte: startOfToday() }), ...(officerIds && { officerId: trusted({ $in: officerIds }) }) };
 
-  const [offices, officers, pendingInvites, citizens, statusCounts, checkInsToday, recent] = await Promise.all([
+  const reportFilter = { state: 'open', ...(isOfficeAdmin(req) && { office: req.user.officeId }) };
+  const [offices, officers, pendingInvites, citizens, statusCounts, checkInsToday, recent, openReports] = await Promise.all([
     isOfficeAdmin(req) ? 1 : Office.estimatedDocumentCount(),
     Officer.countDocuments(officerFilter),
     Officer.countDocuments({ ...officerFilter, password: trusted({ $exists: false }) }),
@@ -127,6 +130,7 @@ exports.getStats = async (req, res) => {
     Officer.aggregate([{ $match: isOfficeAdmin(req) ? { office: new Types.ObjectId(req.user.officeId) } : {} }, { $group: { _id: '$currentStatus', count: { $sum: 1 } } }]),
     AttendanceLog.countDocuments(logFilter),
     AttendanceLog.find(logFilter).sort({ checkInTime: -1 }).limit(8).populate('officerId', 'name designation department').lean(),
+    AbsenceReport.countDocuments(reportFilter),
   ]);
 
   const status = Object.fromEntries(statusCounts.map((s) => [s._id, s.count]));
@@ -136,6 +140,7 @@ exports.getStats = async (req, res) => {
     pendingInvites,
     citizens,
     checkInsToday,
+    openReports,
     status: {
       Working: status.Working || 0,
       'Field Duty': status['Field Duty'] || 0,
@@ -347,4 +352,51 @@ exports.getAttendancePhoto = async (req, res) => {
   assertOfficeScope(req, officeId);
 
   res.json({ photo: log.checkInPhotoUrl });
+};
+
+// ============================================================
+// CITIZEN "NOT AT DESK" REPORTS
+// ============================================================
+
+// @route   GET /api/admin/reports?state=open|confirmed|dismissed|all
+exports.listReports = async (req, res) => {
+  const state = v.oneOf(req.query.state || 'open', 'State', ['open', 'confirmed', 'dismissed', 'all']);
+  const filter = {};
+  if (state !== 'all') filter.state = state;
+  if (isOfficeAdmin(req)) filter.office = req.user.officeId;
+  else if (req.query.office) filter.office = v.objectId(req.query.office, 'office');
+
+  const reports = await AbsenceReport.find(filter)
+    .sort({ createdAt: -1 })
+    .limit(200)
+    .populate('officer', 'name designation department employeeId currentStatus')
+    .populate('office', 'officeName')
+    .populate('citizen', 'name')
+    .populate('reviewedBy', 'name')
+    .lean();
+
+  res.json({ reports });
+};
+
+// @route   PUT /api/admin/reports/:id   { state: 'confirmed' | 'dismissed', reviewNote }
+exports.reviewReport = async (req, res) => {
+  const id = v.objectId(req.params.id, 'report id');
+  const state = v.oneOf(req.body.state, 'Decision', ['confirmed', 'dismissed']);
+  const reviewNote = v.str(req.body.reviewNote, 'Review note', { required: false, max: 280 });
+
+  const report = await AbsenceReport.findById(id);
+  if (!report) return res.status(404).json({ message: 'Report not found.' });
+  assertOfficeScope(req, report.office);
+
+  report.state = state;
+  report.reviewNote = reviewNote;
+  report.reviewedBy = req.user.id;
+  report.reviewedAt = new Date();
+  await report.save();
+
+  // A dismissed report disappears from the public board straight away
+  const officer = await Officer.findById(report.officer).select('office currentStatus statusUpdatedAt').lean();
+  if (officer) await emitReportUpdate(req.io, officer);
+
+  res.json({ message: state === 'confirmed' ? 'Report confirmed.' : 'Report dismissed.', report });
 };

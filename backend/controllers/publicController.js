@@ -1,6 +1,7 @@
 const Office = require('../models/Office');
 const Officer = require('../models/Officer');
 const v = require('../utils/validate');
+const { activeReportsFor } = require('../utils/absenceReports');
 
 // Only these officer fields are ever exposed publicly (no email, password, tokens)
 const PUBLIC_OFFICER_FIELDS = 'name designation department currentStatus statusNote statusUpdatedAt';
@@ -91,6 +92,9 @@ exports.getOfficeDetails = async (req, res) => {
   if (!office) return res.status(404).json({ message: 'Office not found' });
 
   const officers = await Officer.find({ office: officeId }).select(PUBLIC_OFFICER_FIELDS).sort({ department: 1, name: 1 }).lean();
+  // Citizens at the office who say an "Available" officer is not at the desk
+  const reports = await activeReportsFor(officers);
+  for (const officer of officers) officer.absenceReports = reports[String(officer._id)] || null;
 
   // Group into { "Revenue": [...], "Sanitation": [...] } for department tabs
   const departments = {};

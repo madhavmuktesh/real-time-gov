@@ -8,6 +8,7 @@ const { hashPassword, verifyPassword } = require('../utils/password');
 const { signToken } = require('../utils/token');
 const { calculateDistance } = require('../utils/distanceCalc');
 const { emitOfficerStatus } = require('../utils/realtime');
+const { activeReportsFor } = require('../utils/absenceReports');
 const { geofenceRadiusMeters } = require('../config/env');
 
 const MAX_PHOTO_CHARS = 550 * 1024; // ~400 KB JPEG once base64-encoded
@@ -72,7 +73,8 @@ exports.setPassword = async (req, res) => {
 // @route   GET /api/officers/me
 exports.getMyProfile = async (req, res) => {
   const officer = await Officer.findById(req.user.id).populate('office').lean();
-  res.json({ ...officer, geofenceRadiusMeters });
+  const absenceReports = (await activeReportsFor([officer]))[String(officer._id)] || null;
+  res.json({ ...officer, geofenceRadiusMeters, absenceReports });
 };
 
 // @desc    Today's open shift (if any) — lets the portal survive page refreshes

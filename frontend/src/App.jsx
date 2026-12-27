@@ -23,6 +23,7 @@ const AdminOverview = lazy(() => import('./pages/admin/AdminOverview'));
 const OfficersPage = lazy(() => import('./pages/admin/OfficersPage'));
 const OfficesPage = lazy(() => import('./pages/admin/OfficesPage'));
 const AttendancePage = lazy(() => import('./pages/admin/AttendancePage'));
+const ReportsPage = lazy(() => import('./pages/admin/ReportsPage'));
 const AdminsPage = lazy(() => import('./pages/admin/AdminsPage'));
 const SettingsPage = lazy(() => import('./pages/admin/SettingsPage'));
 
@@ -111,6 +112,7 @@ const App = () => (
             <Route path="officers" element={<OfficersPage />} />
             <Route path="offices" element={<OfficesPage />} />
             <Route path="attendance" element={<AttendancePage />} />
+            <Route path="reports" element={<ReportsPage />} />
             <Route path="admins" element={<AdminsPage />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>

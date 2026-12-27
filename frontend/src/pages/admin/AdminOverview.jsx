@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
-import { UserPlus, PlusCircle, Activity, RefreshCw, Users } from 'lucide-react';
+import { Link, useOutletContext } from 'react-router-dom';
+import { UserPlus, PlusCircle, Activity, RefreshCw, Users, Flag } from 'lucide-react';
 import api, { getErrorMessage } from '../../services/api';
 import { greeting, STATUS_META, formatTime, timeAgo } from '../../lib/format';
 import { Skeleton, Alert, EmptyState } from '../../components/ui/Feedback';
@@ -83,6 +83,21 @@ const AdminOverview = () => {
       />
 
       <Alert type="error">{error}</Alert>
+
+      {stats?.openReports > 0 && (
+        <Link
+          to="/admin/reports"
+          className="flex items-center justify-between gap-3 rounded-xl border border-brass-300 bg-brass-50 px-4 py-3 text-sm text-brass-900 hover:bg-brass-100"
+        >
+          <span className="inline-flex items-center gap-2">
+            <Flag className="h-4 w-4 shrink-0" aria-hidden />
+            <span>
+              <strong>{stats.openReports}</strong> citizen report{stats.openReports === 1 ? '' : 's'} of officers not at their desk, waiting for review
+            </span>
+          </span>
+          <span className="shrink-0 font-semibold">Review →</span>
+        </Link>
+      )}
 
       {/* Ledger tallies */}
       <section className="overflow-hidden rounded-xl border border-ink-900/12 bg-paper-50 shadow-card" aria-label="Totals">
